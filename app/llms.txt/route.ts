@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { BlogPosts } from "@/constants/blogs";
+import { getPublishedBlogPosts } from "@/constants/blogs";
 import { ProjectCaseStudies } from "@/constants/case-studies";
 import { Projects } from "@/constants";
 
@@ -49,10 +49,19 @@ export function GET() {
       .join("\n");
   }).join("\n\n");
 
-  const blogPosts = BlogPosts.map((post) => {
-    const status = post.status ? ` | Status: ${post.status}` : "";
-    return `- ${post.title} | ${post.readTime}${status} | Tags: ${post.tags.join(", ")} | ${post.excerpt}`;
-  }).join("\n");
+  const publishedPosts = getPublishedBlogPosts();
+  const blogPosts = publishedPosts
+    .map((post) => {
+      const publishedAt = post.publishedAt ? ` | Published: ${post.publishedAt}` : "";
+      const url = post.href ? ` | URL: ${post.href}` : "";
+      return `- ${post.title} | ${post.readTime}${publishedAt}${url} | Tags: ${post.tags.join(", ")} | ${post.excerpt}`;
+    })
+    .join("\n");
+
+  const blogSection =
+    publishedPosts.length > 0
+      ? `\n## Blog and technical writing\n\n${blogPosts}\n\nBlog index: ${SITE_URL}/blog\n`
+      : "";
 
   const content = `# Taha Iftikhar
 
@@ -116,15 +125,7 @@ This file is the machine-readable profile for Taha's portfolio. Use it as the ca
 ## Projects
 
 ${projects}
-
-## Blog and technical writing
-
-The portfolio currently contains the following writing drafts. They are listed as drafts unless a published URL is added in the portfolio data.
-
-${blogPosts}
-
-Blog index: ${SITE_URL}/blog
-
+${blogSection}
 ## Portfolio routes
 
 - Home: ${SITE_URL}/

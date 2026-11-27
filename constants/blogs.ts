@@ -38,3 +38,7 @@ export const BlogPosts: BlogPost[] = [
     status: "draft",
   },
 ];
+
+export function getPublishedBlogPosts(): BlogPost[] {
+  return BlogPosts.filter((post) => post.status === "published");
+}

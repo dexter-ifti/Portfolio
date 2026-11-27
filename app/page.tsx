@@ -1,6 +1,7 @@
 import { AiOutlineRight, AiOutlineMail } from "react-icons/ai";
 import { FiArrowUpRight, FiFileText, FiGithub, FiTwitter, FiLinkedin, FiCalendar } from "react-icons/fi";
 import { Projects } from "@/constants";
+import { getPublishedBlogPosts } from "@/constants/blogs";
 import Link from "next/link";
 import WorkExperience from "@/components/workexp";
 import Blog from "@/components/blog";
@@ -9,6 +10,8 @@ import CalEmbed from "@/components/CalEmbed";
 import SkillsSection from "@/components/SkillsSection";
 
 export default function Home() {
+  const publishedBlogs = getPublishedBlogPosts();
+
   return (
     <main className="container mx-auto min-h-screen pt-6 items-center justify-center flex-col">
       <div className="flex mt-8 flex-col max-w-[640px] mx-auto p-5 lg:p-0">
@@ -151,15 +154,17 @@ export default function Home() {
           </div>
         </div>
 
-        <section className="mt-8">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl text-white mt-5 mb-5">Blogs</h2>
-            <Link href="/blog" className="text-neutral-500 hover:underline">
-              more
-            </Link>
-          </div>
-          <Blog limit={2} />
-        </section>
+        {publishedBlogs.length > 0 ? (
+          <section className="mt-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl text-white mt-5 mb-5">Blogs</h2>
+              <Link href="/blog" className="text-neutral-500 hover:underline">
+                more
+              </Link>
+            </div>
+            <Blog limit={2} />
+          </section>
+        ) : null}
 
         <section className="mt-8">
           <div className="flex items-center justify-between">

@@ -1,13 +1,23 @@
 import Link from "next/link";
 import { AiOutlineRight } from "react-icons/ai";
-import { BlogPosts } from "@/constants/blogs";
+import { getPublishedBlogPosts } from "@/constants/blogs";
 
 interface BlogProps {
   limit?: number;
 }
 
 export default function Blog({ limit }: BlogProps) {
-  const posts = typeof limit === "number" ? BlogPosts.slice(0, limit) : BlogPosts;
+  const publishedPosts = getPublishedBlogPosts();
+  const posts =
+    typeof limit === "number" ? publishedPosts.slice(0, limit) : publishedPosts;
+
+  if (posts.length === 0) {
+    return (
+      <div className="border-y border-white/10 py-6 text-sm text-gray-400">
+        No published posts yet.
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col divide-y divide-white/10 border-y border-white/10">
@@ -19,11 +29,6 @@ export default function Blog({ limit }: BlogProps) {
                 <h3 className="text-lg font-medium leading-[1.3em] text-gray-300">
                   {post.title}
                 </h3>
-                {post.status === "draft" ? (
-                  <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">
-                    Draft • Forthcoming
-                  </span>
-                ) : null}
               </div>
               <p className="mt-2 text-pretty text-sm leading-6 text-gray-400">
                 {post.excerpt}
