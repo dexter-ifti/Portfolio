@@ -2,7 +2,6 @@ import ImageWithLoader from "@/components/loadingimage";
 import BackButton from "@/components/shared/back";
 import { ProjectCaseStudies } from "@/constants/case-studies";
 import { Projects } from "@/constants";
-import { upperFirst } from "@/utils/uppercase";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -11,6 +10,8 @@ import {
   FiExternalLink,
   FiGithub,
 } from "react-icons/fi";
+
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   return Projects.map((p) => ({
@@ -48,27 +49,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const caseStudy = ProjectCaseStudies[project.slug];
+  const title = `${project.name} | Taha Iftikhar`;
+  const description = project.description;
+  const images = project.image ? [project.image] : undefined;
 
   return {
-    title: `${project.name} case study`,
-    description: caseStudy?.summary ?? project.description,
+    title: project.name,
+    description,
     openGraph: {
       type: "website",
-      title: `${project.name} case study`,
-      description: caseStudy?.summary ?? project.description,
-      images: [
-        {
-          url: project.image?.url,
-          width: project.image?.width,
-          height: project.image?.height,
-          alt: project.image?.alt,
-        },
-      ],
+      title,
+      description,
+      url: `/project/${project.slug}`,
+      images,
     },
     twitter: {
-      card: "summary_large_image",
+      card: images ? "summary_large_image" : "summary",
       site: "@DexterIfti",
+      title,
+      description,
+      images,
     },
   };
 }
@@ -116,26 +116,21 @@ async function ProjectPage(props: Props) {
     <main className="container mx-auto min-h-screen px-5 pb-16 pt-6">
       <div className="mx-auto flex max-w-[760px] flex-col">
         <div className="w-fit">
-          <BackButton fallbackUrl="/project" label="All projects" />
+          <BackButton href="/project" label="All projects" />
         </div>
 
         <header className="mt-8 grid gap-6 lg:grid-cols-[1fr_15rem] lg:items-start">
           <div>
-            <div className="flex flex-wrap gap-2 text-xs font-medium text-neutral-400">
+            <div className="flex flex-wrap gap-2 text-xs font-medium text-neutral-600 dark:text-neutral-400">
               <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1">
-                {caseStudy?.status ?? "Project"}
+                {project.status}
               </span>
-              {caseStudy?.role ? (
-                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1">
-                  {caseStudy.role}
-                </span>
-              ) : null}
             </div>
             <h1 className="mt-4 text-3xl font-bold leading-tight tracking-[-0.02em] text-white sm:text-4xl">
               {project.name}
             </h1>
             <p className="mt-4 max-w-[64ch] text-pretty text-base leading-7 text-gray-300">
-              {caseStudy?.summary ?? project.description}
+              {project.description}
             </p>
           </div>
 
@@ -159,32 +154,42 @@ async function ProjectPage(props: Props) {
           </div>
         </header>
 
-        <div className="mt-8 overflow-hidden rounded-lg border border-white/10 bg-neutral-900/40">
-          <ImageWithLoader
-            className="mx-auto h-auto w-full object-cover"
-            src={project.image.url}
-            alt={project.image.alt}
-            loading="eager"
-            width={project.image.width}
-            height={project.image.height}
-          />
-        </div>
-
-        {project.image.source ? (
-          <p className="mt-2 text-center text-sm text-gray-400">
-            Source: {project.image.source}
-          </p>
+        {project.image ? (
+          <figure className="mt-8">
+            <div className="overflow-hidden rounded-lg border border-white/10 bg-neutral-900/40">
+              <ImageWithLoader
+                className="mx-auto h-auto w-full object-cover"
+                src={project.image.url}
+                alt={project.image.alt}
+                loading="eager"
+                width={project.image.width}
+                height={project.image.height}
+              />
+            </div>
+            {project.image.source ? (
+              <figcaption className="mt-2 text-center text-sm text-gray-400">
+                Source: {project.image.source}
+              </figcaption>
+            ) : null}
+          </figure>
         ) : null}
-
-        <section className="mt-9 border-t border-white/10 py-7">
-          <h2 className="text-xl font-semibold text-white">Problem</h2>
-          <p className="mt-4 max-w-[68ch] text-pretty text-base leading-7 text-gray-300">
-            {caseStudy?.problem ?? project.description}
-          </p>
-        </section>
 
         {caseStudy ? (
           <>
+            <section className="mt-9 border-t border-white/10 py-7">
+              <h2 className="text-xl font-semibold text-white">Problem</h2>
+              <p className="mt-4 max-w-[68ch] text-pretty text-base leading-7 text-gray-300">
+                {caseStudy.problem}
+              </p>
+            </section>
+            {caseStudy.contribution ? (
+              <section className="border-t border-white/10 py-7">
+                <h2 className="text-xl font-semibold text-white">My Contribution</h2>
+                <p className="mt-4 max-w-[68ch] text-pretty text-base leading-7 text-gray-300">
+                  {caseStudy.contribution}
+                </p>
+              </section>
+            ) : null}
             <SectionList title="Architecture" items={caseStudy.architecture} />
             <SectionList title="Key decisions" items={caseStudy.decisions} />
             <SectionList title="Tradeoffs" items={caseStudy.tradeoffs} />
@@ -215,15 +220,15 @@ async function ProjectPage(props: Props) {
           </section>
         ) : null}
 
-        <section className="border-t border-white/10 py-7">
-          <h2 className="text-xl font-semibold text-white">Stack</h2>
+        <section className={`border-t border-white/10 py-7 ${caseStudy ? "" : "mt-9"}`}>
+          <h2 className="text-xl font-semibold text-white">Technology Stack</h2>
           <div className="mt-4 flex flex-row flex-wrap items-center justify-start gap-2">
             {project.tags?.map((tag) => (
               <span
                 key={tag}
                 className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-sm font-medium text-gray-200"
               >
-                {upperFirst(tag)}
+                {tag}
               </span>
             ))}
           </div>

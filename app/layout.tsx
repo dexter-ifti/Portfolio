@@ -5,17 +5,18 @@ import { OpenPanelComponent } from '@openpanel/nextjs';
 import Script from "next/script";
 import { Metadata } from "next";
 import Navbar from "@/components/navbar";
+import { profileDescription, profileTitle } from "@/constants/profile";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://ifti.engineer"),
   title: {
-    default: "Taha",
-    template: "%s | Taha",
+    default: profileTitle,
+    template: "%s | Taha Iftikhar",
   },
-  description: "Full Stack Web Developer and Engineer from India, specializing in Node.js, React, and TypeScript.",
-  keywords: ["Full Stack Developer", "Web Designer", "Backend Developer", "React", "TypeScript", "India", "Python"],
-  authors: [{ name: "Taha", url: "https://ifti.engineer/" }],
-  creator: "Taha",
+  description: profileDescription,
+  keywords: ["Full Stack AI Engineer", "Backend Development", "Document Processing", "TypeScript", "Python"],
+  authors: [{ name: "Taha Iftikhar", url: "https://ifti.engineer/" }],
+  creator: "Taha Iftikhar",
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -29,14 +30,14 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://ifti.engineer",
     siteName: "Taha's Portfolio",
-    title: "Taha - Backend Developer",
-    description: "Full Stack Web Developer and Designer from India, specializing in Backend, React, and TypeScript.",
+    title: profileTitle,
+    description: profileDescription,
     images: [
       {
         url: "https://ifti.engineer/Website_overview.png",
         width: 1200,
-        height: 675,
-        alt: "Taha's Profile Picture",
+        height: 630,
+        alt: "Taha Iftikhar’s portfolio",
       },
     ],
   },
@@ -44,12 +45,14 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@DexterIfti",
     creator: "@DexterIfti",
+    title: profileTitle,
+    description: profileDescription,
     images: [
       {
         url: "https://ifti.engineer/Website_overview.png",
         width: 1200,
-        height: 675,
-        alt: "Taha's Profile Picture",
+        height: 630,
+        alt: "Taha Iftikhar’s portfolio",
       },
     ],
   },

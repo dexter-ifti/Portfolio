@@ -33,7 +33,6 @@ interface CalendarGraphQLResponse {
     user?: {
       contributionsCollection: {
         contributionCalendar: {
-          totalContributions: number;
           weeks: ContributionWeek[];
         };
       };
@@ -43,6 +42,7 @@ interface CalendarGraphQLResponse {
 }
 
 const START_YEAR = 2020;
+const CALENDAR_MONTHS = 8;
 
 async function fetchYearCommits(username: string, token: string, year: number) {
   const query = `
@@ -93,15 +93,18 @@ async function fetchYearCommits(username: string, token: string, year: number) {
 
 async function fetchContributionCalendar(username: string, token: string) {
   const to = new Date();
-  const from = new Date(to);
-  from.setUTCMonth(from.getUTCMonth() - 9);
+  const year = to.getUTCFullYear();
+  const month = to.getUTCMonth() - CALENDAR_MONTHS;
+  const lastDayOfStartMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const from = new Date(Date.UTC(year, month, Math.min(to.getUTCDate(), lastDayOfStartMonth)));
+  const startDate = from.toISOString().slice(0, 10);
+  const endDate = to.toISOString().slice(0, 10);
 
   const query = `
     query ($username: String!, $from: DateTime!, $to: DateTime!) {
       user(login: $username) {
         contributionsCollection(from: $from, to: $to) {
           contributionCalendar {
-            totalContributions
             weeks {
               contributionDays {
                 date
@@ -142,12 +145,21 @@ async function fetchContributionCalendar(username: string, token: string) {
     throw new Error(json.errors[0].message);
   }
 
-  return (
-    json.data?.user?.contributionsCollection.contributionCalendar ?? {
-      totalContributions: 0,
-      weeks: [],
-    }
-  );
+  const calendar = json.data?.user?.contributionsCollection.contributionCalendar;
+  if (!calendar) {
+    throw new Error("GitHub did not return a contribution calendar.");
+  }
+
+  const weeks = calendar.weeks
+    .map(({ contributionDays }) => ({
+      contributionDays: contributionDays.filter(({ date }) => date >= startDate && date <= endDate),
+    }))
+    .filter(({ contributionDays }) => contributionDays.length > 0);
+  const totalContributions = weeks
+    .flatMap(({ contributionDays }) => contributionDays)
+    .reduce((total, { contributionCount }) => total + contributionCount, 0);
+
+  return { startDate, endDate, totalContributions, weeks };
 }
 
 export async function GET() {
@@ -162,7 +174,7 @@ export async function GET() {
   }
 
   try {
-    const currentYear = new Date().getFullYear();
+    const currentYear = new Date().getUTCFullYear();
     const years = Array.from(
       { length: currentYear - START_YEAR + 1 },
       (_, i) => START_YEAR + i,
@@ -185,10 +197,7 @@ export async function GET() {
     console.error("Error fetching GitHub commits:", error);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to fetch GitHub stats.",
+        error: "GitHub activity is temporarily unavailable.",
       },
       { status: 502 },
     );

@@ -1,7 +1,8 @@
 import { AiOutlineRight, AiOutlineMail } from "react-icons/ai";
 import { FiArrowUpRight, FiFileText, FiGithub, FiTwitter, FiLinkedin, FiCalendar } from "react-icons/fi";
-import { Projects } from "@/constants";
+import { FeaturedProjects } from "@/constants";
 import { getPublishedBlogPosts } from "@/constants/blogs";
+import { education, leetCodeMilestone, profileLocation } from "@/constants/profile";
 import Link from "next/link";
 import WorkExperience from "@/components/workexp";
 import Blog from "@/components/blog";
@@ -24,26 +25,29 @@ export default function Home() {
           </div>
 
           <p className="mt-4 text-xl font-medium text-gray-200 leading-snug">
-            Backend-focused full-stack developer building distributed systems, low-latency APIs, and AI agent workflows.
+            I build software and AI solutions that solve real problems.
           </p>
 
-          <p className="mt-3 text-base text-neutral-400 leading-relaxed max-w-[60ch]">
-            Designing reliable software around TypeScript/Python, Node.js/FastAPI, PostgreSQL, and Redis. Focused on concurrent worker queues, retrieval pipelines, and clean architectural tradeoffs.
+          <p className="mt-3 text-base text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-[60ch]">
+            I&apos;m a backend-focused Full Stack AI Engineer who enjoys understanding problems, designing practical solutions, and building software that people can actually use.
           </p>
         </div>
 
         <div className="flex items-start mt-2 w-full justify-start flex-col">
           <div className="flex flex-col gap-4 w-full mt-4">
-            <a
-              href="mailto:tahaiftikhar8@gmail.com"
-              className="group inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition-colors w-fit"
-            >
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-              </span>
-              <span>Available for new opportunities</span>
-            </a>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+              <a
+                href="mailto:tahaiftikhar8@gmail.com"
+                className="inline-flex items-center gap-2 text-gray-300 transition-colors hover:text-neutral-900 dark:hover:text-white"
+              >
+                <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                </span>
+                <span>Available for new opportunities</span>
+              </a>
+              <span className="text-neutral-600 dark:text-neutral-400">{profileLocation}</span>
+            </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
@@ -121,27 +125,27 @@ export default function Home() {
           </div>
         </div>
 
-        <WorkExperience /> 
+        <WorkExperience />
         <SkillsSection />
         <div className="mt-8">
           <div className="flex justify-between items-center">
-            <h2 className="text-2xl text-white mt-5 mb-5 font-bold tracking-[-0.02em]">Projects</h2>
+            <h2 className="text-2xl text-white mt-5 mb-5 font-bold tracking-[-0.02em]">Featured Projects</h2>
             <Link href="/project" className="text-neutral-500 hover:underline">
-              more
+              All projects
             </Link>
           </div>
           <div className="flex flex-col">
-            {Projects.slice(0, 5).map((project) => (
+            {FeaturedProjects.map((project) => (
               <Link
                 className="proj group"
-                key={project.name.replace(" ", "-")}
+                key={project.slug}
                 href={`/project/${project.slug}`}
               >
                 <article className="flex w-full items-center justify-between gap-3 py-3">
                   <div className="min-w-0 flex-1">
-                    <h1 className="break-words text-lg font-medium leading-[1.3em] text-left text-gray-300 group-hover:text-white">
+                    <h3 className="break-words text-lg font-medium leading-[1.3em] text-left text-gray-300 group-hover:text-white">
                       {project.name}
-                    </h1>
+                    </h3>
                   </div>
                   <div className="min-w-4 flex-1 border-y border-neutral-700 transition duration-150 opacity-80 group-hover:border-white"></div>
                   <AiOutlineRight
@@ -153,6 +157,25 @@ export default function Home() {
             ))}
           </div>
         </div>
+
+        <section className="mt-8 border-t border-white/10 pt-8" aria-labelledby="education">
+          <h2 id="education" className="text-xl font-bold tracking-[-0.02em] text-white">
+            Education &amp; Community
+          </h2>
+          <div className="mt-3 space-y-2 text-sm leading-6 text-gray-300">
+            <p>
+              <strong>{education.degree}</strong>
+              <br />
+              {education.university} · {education.years} · CGPA {education.cgpa}
+            </p>
+            <p>
+              {leetCodeMilestone} I use Java to practice data structures and algorithms.
+            </p>
+            <p>
+              I helped lead the university Code Club and organize coding competitions and hackathons, including CodeCraft Championship and CodeSprint.
+            </p>
+          </div>
+        </section>
 
         {publishedBlogs.length > 0 ? (
           <section className="mt-8">
@@ -188,9 +211,7 @@ export default function Home() {
             <div>
               <h2 className="text-2xl text-white">Contact</h2>
               <p className="mt-3 max-w-[56ch] text-pretty text-base leading-7 text-gray-300">
-                Building a backend-heavy product, AI workflow, or developer
-                tool? Send the context and I&apos;ll reply with the clearest
-                next step.
+                Have a problem you want to solve with software or AI? I&apos;d be happy to discuss it.
               </p>
             </div>
             <a

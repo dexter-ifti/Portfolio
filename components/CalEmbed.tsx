@@ -13,7 +13,7 @@ interface CalEmbedProps {
 export default function CalEmbed({
   calLink = process.env.NEXT_PUBLIC_CAL_LINK || "dexter-ifti",
   title = "Schedule a chat",
-  description = "Book an intro call to discuss backend architecture, AI workflows, or potential collaborations.",
+  description = "Book a call to discuss job opportunities, software projects, technical challenges, or ways to collaborate.",
 }: CalEmbedProps) {
   const [isOpen, setIsOpen] = useState(false);
 

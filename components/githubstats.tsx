@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FiRefreshCw } from "react-icons/fi";
 
-const CACHE_KEY_PREFIX = "github-commits-v3-";
+const CACHE_KEY_PREFIX = "github-commits-v4-";
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 const MONTH_LABELS = [
@@ -26,6 +26,8 @@ interface GithubStatsData {
   totalCommits: number;
   yearly: Record<string, number>;
   calendar: {
+    startDate: string;
+    endDate: string;
     totalContributions: number;
     weeks: ContributionWeek[];
   };
@@ -57,15 +59,14 @@ function readCache(username: string): GithubStatsData | null {
 function writeCache(username: string, value: GithubStatsData) {
   if (typeof window === "undefined") return;
 
-  window.localStorage.setItem(
-    `${CACHE_KEY_PREFIX}${username}`,
-    JSON.stringify({ value, timestamp: Date.now() }),
-  );
-}
-
-function clearCache(username: string) {
-  if (typeof window === "undefined") return;
-  window.localStorage.removeItem(`${CACHE_KEY_PREFIX}${username}`);
+  try {
+    window.localStorage.setItem(
+      `${CACHE_KEY_PREFIX}${username}`,
+      JSON.stringify({ value, timestamp: Date.now() }),
+    );
+  } catch {
+    // A disabled or full cache should not prevent displaying the fetched activity.
+  }
 }
 
 function levelColorClass(count: number) {
@@ -81,6 +82,7 @@ function formatDate(dateStr: string) {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -136,12 +138,12 @@ function ContributionHeatmap({ weeks }: { weeks: ContributionWeek[] }) {
 const GithubStats = ({ username }: { username: string }) => {
   const [data, setData] = useState<GithubStatsData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   const fetchStats = useCallback(
     async (skipCache = false) => {
       setLoading(true);
-      setError(null);
+      setError(false);
 
       if (!skipCache) {
         const cached = readCache(username);
@@ -154,16 +156,15 @@ const GithubStats = ({ username }: { username: string }) => {
 
       try {
         const response = await fetch("/api/github-stats");
-        const json = await response.json();
-
         if (!response.ok) {
-          throw new Error(json.error || "Failed to fetch GitHub stats.");
+          throw new Error("GitHub activity request failed.");
         }
 
+        const json: GithubStatsData = await response.json();
         setData(json);
         writeCache(username, json);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong.");
+      } catch {
+        setError(true);
       } finally {
         setLoading(false);
       }
@@ -175,30 +176,26 @@ const GithubStats = ({ username }: { username: string }) => {
     fetchStats();
   }, [fetchStats]);
 
-  const handleRefresh = () => {
-    clearCache(username);
-    fetchStats(true);
-  };
-
   return (
     <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-neutral-900/50 p-5 shadow-sm dark:shadow-none outline-none transition-colors hover:border-neutral-300 dark:hover:border-neutral-700">
       <div className="flex items-center justify-between gap-3">
-        {loading ? (
-          <div
-            className="h-4 w-40 animate-pulse rounded bg-neutral-200 dark:bg-neutral-800"
-            aria-hidden="true"
-          />
-        ) : error ? (
-          <p className="text-sm text-red-500 dark:text-red-400">{error}</p>
-        ) : (
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 font-medium">
-            {data?.calendar.totalContributions.toLocaleString()} contributions
-            in the last 8 months
-          </p>
-        )}
+        <div role="status" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+          {loading ? (
+            <p>Loading GitHub activity…</p>
+          ) : error ? (
+            <p>GitHub activity is unavailable. Try refreshing.</p>
+          ) : data ? (
+            <p>
+              {data.calendar.totalContributions.toLocaleString()}{" "}
+              {data.calendar.totalContributions === 1 ? "contribution" : "contributions"}
+              {" · "}
+              {formatDate(data.calendar.startDate)} – {formatDate(data.calendar.endDate)}
+            </p>
+          ) : null}
+        </div>
         <button
           type="button"
-          onClick={handleRefresh}
+          onClick={() => fetchStats(true)}
           disabled={loading}
           aria-label="Refresh GitHub stats"
           className="shrink-0 rounded-md border border-neutral-300 dark:border-neutral-700 p-2 text-neutral-600 dark:text-neutral-300 transition-colors hover:border-neutral-400 dark:hover:border-neutral-500 hover:text-neutral-900 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50"

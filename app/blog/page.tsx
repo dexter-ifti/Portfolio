@@ -3,18 +3,13 @@ import { FiEdit3 } from "react-icons/fi";
 import Blog from "@/components/blog";
 import BackButton from "@/components/shared/back";
 
+const description = "Engineering notes by Taha Iftikhar.";
+
 export const metadata: Metadata = {
-  title: "Blog | Ifti Taha",
-  description:
-    "Technical notes from Taha on backend systems, AI workflows, full-stack products, and practical engineering decisions.",
-  keywords: [
-    "blog",
-    "backend engineering",
-    "AI agents",
-    "RAG",
-    "TypeScript",
-    "Redis",
-  ],
+  title: "Blog",
+  description,
+  openGraph: { title: "Blog | Taha Iftikhar", description, url: "/blog" },
+  twitter: { title: "Blog | Taha Iftikhar", description },
 };
 
 export default function BlogPage() {
@@ -34,11 +29,6 @@ export default function BlogPage() {
               <h1 className="text-3xl font-bold leading-tight tracking-[-0.02em] text-white sm:text-4xl">
                 Blog
               </h1>
-              <p className="mt-3 max-w-[60ch] text-pretty text-base leading-7 text-gray-300">
-                Longer notes on the systems I build: backend-heavy products,
-                AI agent workflows, retrieval pipelines, and the tradeoffs that
-                show up while shipping them.
-              </p>
             </div>
           </div>
         </section>

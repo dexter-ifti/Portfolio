@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 
 # Sitemap file
-Sitemap: https://ifti.tech/sitemap.xml
+Sitemap: https://ifti.engineer/sitemap.xml

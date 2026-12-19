@@ -19,11 +19,11 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b border-neutral-200 dark:border-white/10 bg-[#fafafa]/90 dark:bg-[#111010]/95 backdrop-blur transition-colors">
       <nav
         aria-label="Primary"
-        className="mx-auto flex w-full max-w-[640px] items-center justify-between gap-2 px-4 py-3"
+        className="mx-auto flex w-full max-w-[640px] items-center justify-between gap-2 px-4 py-3 max-[360px]:gap-1 max-[360px]:px-3"
       >
         <Link
           href="/"
-          className="flex items-center rounded-md outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] dark:focus-visible:ring-offset-[#111010]"
+          className="flex shrink-0 items-center rounded-md outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fafafa] dark:focus-visible:ring-offset-[#111010]"
           aria-label="Taha home"
         >
           <Image
@@ -34,7 +34,7 @@ export default function Navbar() {
             className="rounded-full"
             priority
           />
-          <span className="ml-2.5 flex flex-col leading-tight">
+          <span className="ml-2.5 hidden flex-col leading-tight min-[420px]:flex">
             <span className="text-sm font-bold text-neutral-900 dark:text-white">Taha</span>
             <span className="text-xs text-neutral-500 dark:text-gray-400">@DexterIfti</span>
           </span>
@@ -53,7 +53,7 @@ export default function Navbar() {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`rounded-md px-2 py-1 text-center text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-white/60 sm:px-2.5 sm:text-sm ${
+                  className={`rounded-md px-2 py-1 text-center max-[360px]:px-1.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-white/60 sm:px-2.5 sm:text-sm ${
                     isActive
                       ? "bg-white text-neutral-950 shadow-sm dark:bg-white dark:text-neutral-950"
                       : "text-neutral-600 hover:bg-neutral-200/60 hover:text-neutral-900 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"

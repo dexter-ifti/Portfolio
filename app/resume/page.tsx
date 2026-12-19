@@ -1,5 +1,15 @@
+import type { Metadata } from "next";
 import BackButton from "@/components/shared/back";
 import { FiDownload, FiExternalLink } from "react-icons/fi";
+
+const description = "Resume for Taha Iftikhar, a backend-focused Full Stack AI Engineer.";
+
+export const metadata: Metadata = {
+  title: "Resume",
+  description,
+  openGraph: { title: "Resume | Taha Iftikhar", description, url: "/resume" },
+  twitter: { title: "Resume | Taha Iftikhar", description },
+};
 
 export default function Resume() {
   return (
