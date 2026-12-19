@@ -128,9 +128,12 @@ for (const path of [...expected, ...(!articlePaths.size ? ["/blog"] : [])]) {
     const imageResponse = await get(imageUrl.pathname);
     assert.equal(imageResponse.status, 200);
     assert.match(imageResponse.headers.get("content-type"), /^image\//);
+    const hasCloudflareEmailDecoder = /<script\b[^>]*src="\/cdn-cgi\/scripts\/[^"]+\/cloudflare-static\/email-decode\.min\.js"/.test(html);
     for (const href of pathsFrom(html)) {
       const url = new URL(href, new URL(path, preferred));
       if ([preferred, base.origin].includes(url.origin)) {
+        // This edge-injected placeholder becomes a mailto link in the browser.
+        if (hasCloudflareEmailDecoder && url.pathname === "/cdn-cgi/l/email-protection" && url.hash) continue;
         if (url.hash) internalLinks.add(url.pathname + url.hash);
         internalLinks.add(url.pathname);
       }

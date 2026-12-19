@@ -41,3 +41,11 @@ The live homepage baseline recorded **2.93 s LCP on mobile** (CLS 0.000, TBT 60 
 The build's initial JavaScript estimate was 101 kB on the homepage in both builds and decreased from 105 kB to 97.8 kB for project detail. The network savings on the homepage coincided with deferring GitHub, splitting the calendar, removing the extra font family, and using the smaller avatar. Project image transfer dropped after responsive sizes, filter removal, and the duplicate screenshot fix. A sample optimized LedgerFlow image returned WebP, 14,482 bytes, and a public one-hour cache header. Hashed framework assets retain the framework's immutable caching. Fixed-path share images revalidate under Next's default public-file behavior.
 
 After release, check the real-user 75th percentile for LCP ≤ 2.5 s, INP ≤ 200 ms, and CLS ≤ 0.1 on mobile and desktop. TBT is a lab diagnostic for main-thread blocking. Search Console may need enough traffic before field reports appear. [Core Web Vitals](https://web.dev/articles/vitals) · [PageSpeed Insights](https://pagespeed.web.dev/)
+
+## Production deployment verification
+
+On 20 December 2026 (IST), Vercel deployed the SEO release from GitHub `master`. The public crawl passed with 15 indexable sitemap URLs, including 12 project details, and 35 internal targets. The live robots file returned 200 and advertised `https://ifti.engineer/sitemap.xml`. The crawler found the expected canonical on every checked HTML route, including the bare URL canonical on a tracking-query variant. The empty blog remained noindex and outside the sitemap.
+
+The apex HTTP, trailing-slash, and legacy skills redirects returned 308. The existing HTTPS www redirect returned 307 to the HTTPS apex. HTTP www continued to use two hops. Unknown project and blog routes returned 404. Cloudflare emitted three protected contact links, which the browser restored as working email links.
+
+Requests with LinkedIn and X crawler user agents retrieved the expected titles, descriptions, and images for the homepage, LedgerFlow, HealthLab, TinyQueue, and Streaker. The five live card files decoded as 1200 × 630 JPEGs. LinkedIn Post Inspector requested a login, and the X preview interface was unavailable in the unauthenticated check. In-platform rendering remains unverified.
