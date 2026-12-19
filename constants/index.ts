@@ -17,9 +17,14 @@ interface Project {
   };
   description: string;
   status: string;
-  featured?: boolean;
+  featured?: {
+    description: string;
+    category: string;
+  };
   tags: string[];
 }
+
+const streakerUsage = "has reached 150+ users";
 
 export const Projects: Project[] = [
   {
@@ -36,7 +41,10 @@ export const Projects: Project[] = [
     urls: {},
     description: "Lab reports are hard to read and compare. HealthLab turns PDFs into structured results, visualizations, and plain-language explanations.",
     status: "Active client product",
-    featured: true,
+    featured: {
+      description: "AI-powered medical report processing and analysis.",
+      category: "Client product",
+    },
     tags: ["React", "TypeScript", "Express.js", "BullMQ", "Redis", "PostgreSQL", "Prisma ORM", "Python", "FastAPI", "PyMuPDF", "pdfplumber", "Mistral OCR", "OpenAI", "LangChain", "pgvector", "Presidio", "Supabase", "Docker"],
   },
   {
@@ -53,7 +61,10 @@ export const Projects: Project[] = [
     urls: {},
     description: "LedgerFlow extracts invoice data with OCR and AI, ingests attachments by email, and helps finance teams verify fields against the original document.",
     status: "Active client product",
-    featured: true,
+    featured: {
+      description: "Automated invoice extraction, processing and verification.",
+      category: "Client product",
+    },
     tags: ["React", "TypeScript", "Python", "FastAPI", "PostgreSQL", "Mistral OCR", "OpenAI", "Cloudflare Email Routing", "Cloudflare Workers", "PostalMime", "Google Drive", "Supabase"],
   },
   {
@@ -66,7 +77,10 @@ export const Projects: Project[] = [
     },
     description: "A lightweight Redis-backed job queue I built to explore background workers, job state, and retries.",
     status: "Experimental project",
-    featured: true,
+    featured: {
+      description: "Lightweight Redis-backed queue for background jobs.",
+      category: "Experimental project",
+    },
     tags: ["TypeScript", "Express.js", "Redis", "Bun"],
   },
   {
@@ -84,9 +98,12 @@ export const Projects: Project[] = [
       liveUrl: "https://streaker.in",
       githubUrl: "https://github.com/dexter-ifti/streaker"
     },
-    description: "A habit tracker for checking off daily habits and seeing your streaks. Streaker has reached 150+ users.",
+    description: `A habit tracker for checking off daily habits and seeing your streaks. Streaker ${streakerUsage}.`,
     status: "Deployed personal project",
-    featured: true,
+    featured: {
+      description: `A habit tracking application that ${streakerUsage}.`,
+      category: "Personal product",
+    },
     tags: ["React", "TypeScript", "Hono", "Cloudflare Workers", "PostgreSQL", "Neon", "Prisma ORM", "Prisma Accelerate", "Tailwind CSS", "TanStack Query"],
   },
   {
@@ -104,7 +121,10 @@ export const Projects: Project[] = [
     },
     description: "An experimental terminal coding assistant that explores how AI can generate code and use local development tools.",
     status: "Prototype",
-    featured: true,
+    featured: {
+      description: "An experimental terminal-based AI coding assistant.",
+      category: "Prototype",
+    },
     tags: ["Python", "LangChain", "LangGraph"],
   },
   {
@@ -217,5 +237,7 @@ export const Projects: Project[] = [
   },
 ];
 
-export const FeaturedProjects = Projects.filter((project) => project.featured);
+export const FeaturedProjects = Projects.filter(
+  (project): project is Project & Required<Pick<Project, "featured">> => Boolean(project.featured),
+);
 export const OtherProjects = Projects.filter((project) => !project.featured);

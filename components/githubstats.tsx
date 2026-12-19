@@ -14,7 +14,6 @@ const MONTH_LABELS = [
 interface ContributionDay {
   date: string;
   contributionCount: number;
-  weekday: number;
 }
 
 interface ContributionWeek {
@@ -69,67 +68,120 @@ function writeCache(username: string, value: GithubStatsData) {
   }
 }
 
+const CONTRIBUTION_LEVELS = [
+  "bg-neutral-200 dark:bg-neutral-800",
+  "bg-amber-300 dark:bg-amber-900",
+  "bg-amber-400 dark:bg-amber-700",
+  "bg-amber-500 dark:bg-amber-500",
+  "bg-amber-600 dark:bg-amber-300",
+] as const;
+
+const DAY_MS = 86_400_000;
+const DAYS_PER_WEEK = 7;
+const CELL_GAP = 3;
+const MIN_CELL_SIZE = 9;
+const WEEKDAY_LABELS = [
+  { day: 1, label: "Mon" },
+  { day: 3, label: "Wed" },
+  { day: 5, label: "Fri" },
+];
+
+const dateFormatter = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 function levelColorClass(count: number) {
-  if (count <= 0) return "bg-neutral-200 dark:bg-neutral-800";
-  if (count < 3) return "bg-amber-300 dark:bg-amber-900";
-  if (count < 6) return "bg-amber-400 dark:bg-amber-700";
-  if (count < 10) return "bg-amber-500 dark:bg-amber-500";
-  return "bg-amber-600 dark:bg-amber-300";
+  if (count <= 0) return CONTRIBUTION_LEVELS[0];
+  if (count < 3) return CONTRIBUTION_LEVELS[1];
+  if (count < 6) return CONTRIBUTION_LEVELS[2];
+  if (count < 10) return CONTRIBUTION_LEVELS[3];
+  return CONTRIBUTION_LEVELS[4];
 }
 
-function formatDate(dateStr: string) {
-  return new Date(`${dateStr}T00:00:00Z`).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+function parseDate(date: string) {
+  return new Date(`${date}T00:00:00Z`);
 }
 
-function ContributionHeatmap({ weeks }: { weeks: ContributionWeek[] }) {
+function ContributionHeatmap({ calendar }: { calendar: GithubStatsData["calendar"] }) {
+  const start = parseDate(calendar.startDate);
+  const end = parseDate(calendar.endDate);
+  // Use a Sunday start and UTC day offsets so daylight saving cannot shift a date.
+  const firstWeekStart = start.getTime() - start.getUTCDay() * DAY_MS;
+  const weekOf = (date: Date) => Math.floor((date.getTime() - firstWeekStart) / (DAYS_PER_WEEK * DAY_MS));
+  const weekCount = weekOf(end) + 1;
+
+  const monthLabels = [];
+  const labelSpan = Math.min(2, weekCount);
+  let nextLabelColumn = 2;
+  for (
+    let monthStart = start;
+    monthStart <= end;
+    monthStart = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 1))
+  ) {
+    // The first column is the weekday gutter. A partial month may share its
+    // opening week with the next month, whose label can use a later week.
+    const monthColumn = weekOf(monthStart) + 2;
+    const monthEnd = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
+    const labelColumn = Math.min(Math.max(monthColumn, nextLabelColumn), weekCount + 2 - labelSpan);
+    if (labelColumn < nextLabelColumn || labelColumn > weekOf(monthEnd) + 2) continue;
+
+    monthLabels.push({
+      key: monthStart.getTime(),
+      label: MONTH_LABELS[monthStart.getUTCMonth()],
+      column: labelColumn,
+      alignEnd: labelColumn < monthColumn,
+    });
+    nextLabelColumn = labelColumn + labelSpan;
+  }
+
   return (
-    <div role="region" aria-label="Contribution calendar" tabIndex={0} className="overflow-x-auto pb-1">
-      <div className="inline-flex gap-[3px]">
-        {weeks.map((week, weekIndex) => {
-          const slots: (ContributionDay | null)[] = Array(7).fill(null);
-          week.contributionDays.forEach((day) => {
-            slots[day.weekday] = day;
-          });
-
-          const firstDay = week.contributionDays[0];
-          const prevFirstDay = weeks[weekIndex - 1]?.contributionDays[0];
-          const currentMonth = firstDay
-            ? new Date(`${firstDay.date}T00:00:00Z`).getUTCMonth()
-            : null;
-          const prevMonth = prevFirstDay
-            ? new Date(`${prevFirstDay.date}T00:00:00Z`).getUTCMonth()
-            : null;
-          const showMonthLabel =
-            currentMonth !== null && currentMonth !== prevMonth;
-
+    <div role="region" aria-label="Contribution calendar" tabIndex={0} className="min-w-0 overflow-x-auto pb-1">
+      <div
+        className="grid w-full [--weekday-width:0px] sm:[--weekday-width:27px]"
+        style={{
+          gap: CELL_GAP,
+          minWidth: `calc(var(--weekday-width) + ${weekCount * (MIN_CELL_SIZE + CELL_GAP)}px)`,
+          gridTemplateColumns: `var(--weekday-width) repeat(${weekCount}, minmax(0, 1fr))`,
+          gridTemplateRows: "1rem repeat(7, 1fr)",
+        }}
+      >
+        {monthLabels.map(({ key, label, column, alignEnd }) => (
+          <span
+            key={key}
+            aria-hidden="true"
+            style={{ gridColumn: `${column} / span ${labelSpan}`, gridRow: 1 }}
+            className={`whitespace-nowrap text-[10px] leading-4 text-neutral-600 dark:text-neutral-400 ${alignEnd ? "justify-self-end" : ""}`}
+          >
+            {label}
+          </span>
+        ))}
+        {WEEKDAY_LABELS.map(({ day, label }) => (
+          <span
+            key={day}
+            aria-hidden="true"
+            style={{ gridColumn: 1, gridRow: day + 2 }}
+            className="hidden self-center text-[10px] leading-none text-neutral-600 dark:text-neutral-400 sm:block"
+          >
+            {label}
+          </span>
+        ))}
+        {calendar.weeks.flatMap(({ contributionDays }) => contributionDays.map(({ date, contributionCount }) => {
+          const day = parseDate(date);
+          const label = `${contributionCount} contribution${contributionCount === 1 ? "" : "s"} on ${dateFormatter.format(day)}`;
           return (
-            <div key={weekIndex} className="flex flex-col gap-[3px]">
-              <span className="mb-0.5 block h-3 text-[10px] leading-3 text-neutral-500 dark:text-neutral-400">
-                {showMonthLabel && currentMonth !== null
-                  ? MONTH_LABELS[currentMonth]
-                  : ""}
-              </span>
-              {slots.map((day, i) =>
-                day ? (
-                  <div
-                    key={i}
-                    title={`${day.contributionCount} contribution${
-                      day.contributionCount === 1 ? "" : "s"
-                    } on ${formatDate(day.date)}`}
-                    className={`h-[10px] w-[10px] rounded-sm transition-colors ${levelColorClass(day.contributionCount)}`}
-                  />
-                ) : (
-                  <div key={i} className="h-[10px] w-[10px]" aria-hidden="true" />
-                ),
-              )}
-            </div>
+            <div
+              key={date}
+              role="img"
+              aria-label={label}
+              title={label}
+              style={{ gridColumn: weekOf(day) + 2, gridRow: day.getUTCDay() + 2 }}
+              className={`aspect-square w-full rounded-sm ${levelColorClass(contributionCount)}`}
+            />
           );
-        })}
+        }))}
       </div>
     </div>
   );
@@ -138,13 +190,15 @@ function ContributionHeatmap({ weeks }: { weeks: ContributionWeek[] }) {
 const GithubStats = ({ username }: { username: string }) => {
   const [data, setData] = useState<GithubStatsData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const calendar = data?.calendar;
+  const hasDays = calendar?.weeks.some(({ contributionDays }) => contributionDays.length > 0);
   const container = useRef<HTMLDivElement>(null);
 
   const fetchStats = useCallback(
     async (skipCache = false) => {
       setLoading(true);
-      setError(false);
+      setError(null);
 
       if (!skipCache) {
         const cached = readCache(username);
@@ -157,6 +211,11 @@ const GithubStats = ({ username }: { username: string }) => {
 
       try {
         const response = await fetch("/api/github-stats", { signal: AbortSignal.timeout(10000) });
+        if (response.status === 429) {
+          setError("GitHub activity is temporarily rate limited. Try again later.");
+          return;
+        }
+
         if (!response.ok) {
           throw new Error("GitHub activity request failed.");
         }
@@ -165,7 +224,7 @@ const GithubStats = ({ username }: { username: string }) => {
         setData(json);
         writeCache(username, json);
       } catch {
-        setError(true);
+        setError("GitHub activity is unavailable. Try refreshing.");
       } finally {
         setLoading(false);
       }
@@ -197,15 +256,20 @@ const GithubStats = ({ username }: { username: string }) => {
           {loading ? (
             <p>Loading GitHub activity…</p>
           ) : error ? (
-            <p>GitHub activity is unavailable. Try refreshing.</p>
-          ) : data ? (
-            <p>
-              {data.calendar.totalContributions.toLocaleString()}{" "}
-              {data.calendar.totalContributions === 1 ? "contribution" : "contributions"}
-              {" · "}
-              {formatDate(data.calendar.startDate)} – {formatDate(data.calendar.endDate)}
+            <p>{error}</p>
+          ) : hasDays && calendar ? (
+            <p className="flex flex-wrap gap-x-2 gap-y-0.5">
+              <span>
+                {calendar.totalContributions.toLocaleString()}{" "}
+                {calendar.totalContributions === 1 ? "contribution" : "contributions"}
+              </span>
+              <span className="whitespace-nowrap">
+                {dateFormatter.format(parseDate(calendar.startDate))} – {dateFormatter.format(parseDate(calendar.endDate))}
+              </span>
             </p>
-          ) : null}
+          ) : (
+            <p>No contribution data for this period.</p>
+          )}
         </div>
         <button
           type="button"
@@ -218,22 +282,24 @@ const GithubStats = ({ username }: { username: string }) => {
         </button>
       </div>
 
-      <div className="mt-3 min-h-[140px]">
+      <div className="mt-3 min-h-[152px] sm:min-h-40">
         {loading ? (
           <div
-            className="h-[100px] w-full motion-safe:animate-pulse rounded bg-neutral-200 dark:bg-neutral-800"
+            className="h-[108px] w-full rounded bg-neutral-200 motion-safe:animate-pulse dark:bg-neutral-800 sm:h-[128px]"
             aria-hidden="true"
           />
-        ) : error || !data?.calendar ? null : (
+        ) : error || !hasDays || !calendar ? null : (
           <>
-            <ContributionHeatmap weeks={data.calendar.weeks} />
-            <div className="mt-2 flex items-center justify-end gap-1 text-[10px] text-neutral-600 dark:text-neutral-400">
+            <ContributionHeatmap calendar={calendar} />
+            <div
+              role="img"
+              aria-label="Contribution intensity, from less to more"
+              className="mt-2 flex items-center justify-end gap-1 text-[10px] text-neutral-600 dark:text-neutral-400"
+            >
               <span>Less</span>
-              <span className="h-[10px] w-[10px] rounded-sm bg-neutral-200 dark:bg-neutral-800" />
-              <span className="h-[10px] w-[10px] rounded-sm bg-amber-300 dark:bg-amber-900" />
-              <span className="h-[10px] w-[10px] rounded-sm bg-amber-400 dark:bg-amber-700" />
-              <span className="h-[10px] w-[10px] rounded-sm bg-amber-500 dark:bg-amber-500" />
-              <span className="h-[10px] w-[10px] rounded-sm bg-amber-600 dark:bg-amber-300" />
+              {CONTRIBUTION_LEVELS.map((color) => (
+                <span key={color} className={`h-[10px] w-[10px] rounded-sm ${color}`} />
+              ))}
               <span>More</span>
             </div>
           </>

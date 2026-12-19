@@ -1,7 +1,6 @@
 import { AiOutlineRight, AiOutlineMail } from "react-icons/ai";
 import { FiArrowUpRight, FiFileText, FiGithub, FiTwitter, FiLinkedin, FiCalendar } from "react-icons/fi";
 import { FeaturedProjects } from "@/constants";
-import { getPublishedBlogPosts } from "@/constants/blogs";
 import {
   digitalBizTech, education, leetCodeMilestone, profileDescription, profileHandle, profileImage,
   profileLocation, profileName, profileRole, profiles, profileTitle,
@@ -10,7 +9,6 @@ import { absoluteUrl, pageMetadata, personId, projectPath, websiteId } from "@/l
 import JsonLd from "@/components/JsonLd";
 import Link from "next/link";
 import WorkExperience from "@/components/workexp";
-import Blog from "@/components/blog";
 import GithubStats from "@/components/githubstats";
 import CalEmbed from "@/components/CalEmbed";
 import SkillsSection from "@/components/SkillsSection";
@@ -49,8 +47,6 @@ const profileGraph = [
 ];
 
 export default function Home() {
-  const publishedBlogs = getPublishedBlogPosts();
-
   return (
     <main id="main-content" tabIndex={-1} className="container mx-auto min-h-screen pt-6 items-center justify-center flex-col">
       <JsonLd graph={profileGraph} />
@@ -165,38 +161,47 @@ export default function Home() {
         </div>
 
         <WorkExperience />
-        <SkillsSection />
-        <div className="mt-8">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl text-white mt-5 mb-5 font-bold tracking-[-0.02em]">Featured Projects</h2>
-            <Link href="/project" className="text-neutral-600 hover:underline dark:text-neutral-400">
+        <section className="mt-8" aria-labelledby="featured-projects">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 id="featured-projects" className="text-2xl font-bold tracking-[-0.02em] text-white">
+              Featured Projects
+            </h2>
+            <Link href="/project" className="text-sm text-neutral-600 hover:underline dark:text-neutral-400">
               All projects
             </Link>
           </div>
-          <div className="flex flex-col">
+          <ul className="mt-3 divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-white/10 dark:border-white/10">
             {FeaturedProjects.map((project) => (
-              <Link
-                className="proj group"
-                key={project.slug}
-                href={projectPath(project.slug)}
-              >
-                <article className="flex w-full items-center justify-between gap-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="break-words text-lg font-medium leading-[1.3em] text-left text-gray-300 group-hover:text-white">
-                      {project.name}
-                    </h3>
+              <li key={project.slug}>
+                <Link
+                  className="group flex items-center justify-between gap-3 py-3"
+                  href={projectPath(project.slug)}
+                  aria-labelledby={`featured-${project.slug}-name`}
+                  aria-describedby={`featured-${project.slug}-category featured-${project.slug}-summary`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                      <h3
+                        id={`featured-${project.slug}-name`}
+                        className="text-lg font-medium leading-snug text-gray-200 group-hover:underline"
+                      >
+                        {project.name}
+                      </h3>
+                      <span id={`featured-${project.slug}-category`} className="text-xs text-neutral-600 dark:text-neutral-400">
+                        {project.featured.category}
+                      </span>
+                    </div>
+                    <p id={`featured-${project.slug}-summary`} className="mt-0.5 text-pretty text-sm leading-snug text-gray-400">
+                      {project.featured.description}
+                    </p>
                   </div>
-                  <div className="min-w-4 flex-1 border-y border-neutral-700 transition duration-150 opacity-80 group-hover:border-white"></div>
-                  <AiOutlineRight
-                    aria-hidden="true"
-                    className="text-gray-400 transition-all duration-150 group-hover:text-white h-4 w-4 shrink-0"
-                    size={20}
-                  />
-                </article>
-              </Link>
+                  <AiOutlineRight aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-400" />
+                </Link>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
+        <SkillsSection />
 
         <section className="mt-8 border-t border-white/10 pt-8" aria-labelledby="education">
           <h2 id="education" className="text-xl font-bold tracking-[-0.02em] text-white">
@@ -216,18 +221,6 @@ export default function Home() {
             </p>
           </div>
         </section>
-
-        {publishedBlogs.length > 0 ? (
-          <section className="mt-8">
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl text-white mt-5 mb-5">Engineering Blog</h2>
-              <Link href="/blog" className="text-neutral-600 hover:underline dark:text-neutral-400">
-                All articles
-              </Link>
-            </div>
-            <Blog limit={2} headingLevel={3} />
-          </section>
-        ) : null}
 
         <section className="mt-8">
           <div className="flex items-center justify-between">

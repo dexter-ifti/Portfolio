@@ -9,13 +9,16 @@ interface ContributionsCollection {
   restrictedContributionsCount: number;
 }
 
-interface GraphQLResponse {
+interface GitHubResponse {
+  errors?: { message: string; type?: string }[];
+}
+
+interface GraphQLResponse extends GitHubResponse {
   data?: {
     user?: {
       contributionsCollection: ContributionsCollection;
     } | null;
   };
-  errors?: { message: string }[];
 }
 
 interface ContributionDay {
@@ -28,7 +31,7 @@ interface ContributionWeek {
   contributionDays: ContributionDay[];
 }
 
-interface CalendarGraphQLResponse {
+interface CalendarGraphQLResponse extends GitHubResponse {
   data?: {
     user?: {
       contributionsCollection: {
@@ -38,11 +41,36 @@ interface CalendarGraphQLResponse {
       };
     } | null;
   };
-  errors?: { message: string }[];
 }
 
 const START_YEAR = 2020;
 const CALENDAR_MONTHS = 8;
+
+class GitHubRateLimitError extends Error {}
+
+async function readGitHubResponse<T extends GitHubResponse>(response: Response): Promise<T> {
+  if (
+    response.status === 429 ||
+    (response.status === 403 &&
+      (response.headers.get("x-ratelimit-remaining") === "0" || response.headers.has("retry-after")))
+  ) {
+    throw new GitHubRateLimitError("GitHub API rate limit reached.");
+  }
+
+  if (!response.ok) {
+    throw new Error(`GitHub API responded with status ${response.status}`);
+  }
+
+  const json: T = await response.json();
+  if (json.errors?.some(({ type }) => type === "RATE_LIMITED")) {
+    throw new GitHubRateLimitError("GitHub API rate limit reached.");
+  }
+  if (json.errors?.length) {
+    throw new Error(json.errors[0].message);
+  }
+
+  return json;
+}
 
 async function fetchYearCommits(username: string, token: string, year: number) {
   const query = `
@@ -73,15 +101,7 @@ async function fetchYearCommits(username: string, token: string, year: number) {
     next: { revalidate: 3600 },
   });
 
-  if (!response.ok) {
-    throw new Error(`GitHub API responded with status ${response.status}`);
-  }
-
-  const json: GraphQLResponse = await response.json();
-
-  if (json.errors?.length) {
-    throw new Error(json.errors[0].message);
-  }
+  const json = await readGitHubResponse<GraphQLResponse>(response);
 
   const collection = json.data?.user?.contributionsCollection;
 
@@ -135,15 +155,7 @@ async function fetchContributionCalendar(username: string, token: string) {
     next: { revalidate: 3600 },
   });
 
-  if (!response.ok) {
-    throw new Error(`GitHub API responded with status ${response.status}`);
-  }
-
-  const json: CalendarGraphQLResponse = await response.json();
-
-  if (json.errors?.length) {
-    throw new Error(json.errors[0].message);
-  }
+  const json = await readGitHubResponse<CalendarGraphQLResponse>(response);
 
   const calendar = json.data?.user?.contributionsCollection.contributionCalendar;
   if (!calendar) {
@@ -194,6 +206,10 @@ export async function GET() {
 
     return NextResponse.json({ username, totalCommits, yearly, calendar });
   } catch (error) {
+    if (error instanceof GitHubRateLimitError) {
+      return NextResponse.json({ error: error.message }, { status: 429 });
+    }
+
     console.error("Error fetching GitHub commits:", error);
     return NextResponse.json(
       {
