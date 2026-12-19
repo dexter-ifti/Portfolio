@@ -1,49 +1,29 @@
-import { FiCpu, FiDatabase, FiLayers, FiZap } from "react-icons/fi";
+import { FiCloud, FiCode, FiCpu, FiDatabase, FiLayers, FiZap } from "react-icons/fi";
+import { skillGroups } from "@/constants/profile";
 
-const technicalDomains = [
-  {
-    title: "Backend & Systems",
-    icon: FiCpu,
-    description: "Distributed queues, robust REST/GraphQL APIs, worker pools, auth & webhooks.",
-    skills: ["TypeScript", "Python", "Node.js", "Express.js", "FastAPI", "Hono", "Bun", "Zod", "JWT"],
-  },
-  {
-    title: "Data & Storage",
-    icon: FiDatabase,
-    description: "Relational schema modeling, low-latency caching, transactions, and vector search.",
-    skills: ["PostgreSQL", "Redis", "Prisma ORM", "MongoDB", "pgvector", "AWS S3"],
-  },
-  {
-    title: "AI Workflows & RAG",
-    icon: FiZap,
-    description: "Deterministic agent graphs, structured outputs, retrieval pipelines & model tooling.",
-    skills: ["LangGraph", "LangChain", "OpenAI SDK", "Gemini", "Embeddings", "RAG"],
-  },
-  {
-    title: "Frontend & Tooling",
-    icon: FiLayers,
-    description: "Fast client interfaces with pragmatic state management, CI/CD, and edge deploys.",
-    skills: ["Next.js", "React", "Tailwind CSS", "Docker", "Cloudflare Workers", "Git"],
-  },
-];
+const icons = {
+  languages: FiCode,
+  backend: FiCpu,
+  data: FiDatabase,
+  ai: FiZap,
+  frontend: FiLayers,
+  cloud: FiCloud,
+};
 
 export default function SkillsSection() {
   return (
-    <section className="mt-8 border-t border-neutral-200 dark:border-white/10 pt-8" aria-labelledby="technical-focus">
+    <section className="mt-8 border-t border-neutral-200 dark:border-white/10 pt-8" aria-labelledby="technical-skills">
       <div className="flex items-center justify-between">
         <div>
-          <h2 id="technical-focus" className="text-xl font-bold tracking-[-0.02em] text-neutral-900 dark:text-white">
-            Technical Focus & Systems
+          <h2 id="technical-skills" className="text-xl font-bold tracking-[-0.02em] text-neutral-900 dark:text-white">
+            Technical Skills
           </h2>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-gray-400">
-            Architectural domains, core runtimes, and engineering primitives I ship with.
-          </p>
         </div>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {technicalDomains.map((domain) => {
-          const Icon = domain.icon;
+        {skillGroups.map((domain) => {
+          const Icon = icons[domain.id];
           return (
             <div
               key={domain.title}

@@ -1,7 +1,9 @@
 interface Project {
   name: string;
   slug: string;
-  image: {
+  searchTitle?: string;
+  socialImage?: string;
+  image?: {
     url: string;
     alt: string;
     width: number;
@@ -14,40 +16,17 @@ interface Project {
     [key: string]: string | undefined;
   };
   description: string;
+  status: string;
+  featured?: boolean;
   tags: string[];
 }
 
 export const Projects: Project[] = [
   {
-    name: "LedgerFlow - Multi-tenant Invoice Processing Platform",
-    slug: "ledgerflow-invoice-processing",
-    image: {
-      url: "/Invoice-Processin-Platform/invoice-side-by-side-checker.png",
-      width: 1883,
-      height: 974,
-      alt: "LedgerFlow side-by-side invoice verification interface",
-    },
-    urls: {},
-    description:
-      "A multi-tenant invoice intelligence SaaS for finance and AP teams, with AI OCR extraction, per-field confidence, duplicate detection, Gmail ingestion, Stripe billing, and human audit verification.",
-    tags: [
-      "React",
-      "TypeScript",
-      "Vite",
-      "Tailwind CSS",
-      "Python",
-      "FastAPI",
-      "PostgreSQL",
-      "Redis",
-      "Mistral OCR",
-      "Stripe",
-      "Supabase",
-      "Multi-tenant SaaS",
-    ],
-  },
-  {
-    name: "HealthLab - Medical AI Report Reviewer Platform",
+    name: "HealthLab",
     slug: "healthlab-medical-ai-reviewer",
+    searchTitle: "AI Medical Report Processing",
+    socialImage: "/social/healthlab.jpg",
     image: {
       url: "/ai-medical-report/report-view-dashboard-1.png",
       width: 1880,
@@ -55,261 +34,188 @@ export const Projects: Project[] = [
       alt: "HealthLab clinical report review dashboard",
     },
     urls: {},
-    description:
-      "A medical SaaS platform that turns raw lab report PDFs into structured health intelligence with PHI masking, biomarker extraction, trends, report comparison, branded PDFs, and RAG-grounded AI chat.",
-    tags: [
-      "React",
-      "TypeScript",
-      "Node.js",
-      "Express",
-      "Python",
-      "FastAPI",
-      "PostgreSQL",
-      "Prisma",
-      "Redis",
-      "OpenAI",
-      "Mistral OCR",
-      "LangChain",
-      "pgvector",
-      "Docker",
-    ],
+    description: "Lab reports are hard to read and compare. HealthLab turns PDFs into structured results, visualizations, and plain-language explanations.",
+    status: "Active client product",
+    featured: true,
+    tags: ["React", "TypeScript", "Express.js", "BullMQ", "Redis", "PostgreSQL", "Prisma ORM", "Python", "FastAPI", "PyMuPDF", "pdfplumber", "Mistral OCR", "OpenAI", "LangChain", "pgvector", "Presidio", "Supabase", "Docker"],
   },
   {
-    name: "tinyqueue - redis-backed job queue",
-    slug: "tinyqueue",
+    name: "LedgerFlow",
+    slug: "ledgerflow-invoice-processing",
+    searchTitle: "AI Invoice Processing",
+    socialImage: "/social/ledgerflow.jpg",
     image: {
-      url: "/tinyqueue.png",
-      width: 400,
-      height: 200,
-      alt: "TinyQueue - Redis-Backed Job Queue"
+      url: "/Invoice-Processin-Platform/invoice-side-by-side-checker.png",
+      width: 1883,
+      height: 974,
+      alt: "LedgerFlow side-by-side invoice verification interface",
     },
+    urls: {},
+    description: "LedgerFlow extracts invoice data with OCR and AI, ingests attachments by email, and helps finance teams verify fields against the original document.",
+    status: "Active client product",
+    featured: true,
+    tags: ["React", "TypeScript", "Python", "FastAPI", "PostgreSQL", "Mistral OCR", "OpenAI", "Cloudflare Email Routing", "Cloudflare Workers", "PostalMime", "Google Drive", "Supabase"],
+  },
+  {
+    name: "TinyQueue",
+    slug: "tinyqueue",
+    searchTitle: "Redis-Backed Job Queue",
+    socialImage: "/social/tinyqueue.jpg",
     urls: {
       githubUrl: "https://github.com/dexter-ifti/tinyqueue"
     },
-    description: "Redis-backed job queue with FIFO processing, concurrent worker pools, automatic retry with exponential backoff, and real-time job state monitoring.",
-    tags: [
-      "TypeScript",
-      "Express.js",
-      "Redis",
-      "Bun",
-      "Job Queue",
-      "Background Workers",
-      "FIFO",
-      "Exponential Backoff",
-      "Real-time Monitoring"
-    ]
+    description: "A lightweight Redis-backed job queue I built to explore background workers, job state, and retries.",
+    status: "Experimental project",
+    featured: true,
+    tags: ["TypeScript", "Express.js", "Redis", "Bun"],
   },
   {
-    name: "streaker",
+    name: "Streaker",
     slug: "streaker",
+    searchTitle: "Habit Tracking Application",
+    socialImage: "/social/streaker.jpg",
     image: {
       url: "/streaker.png",
-      width: 400,
-      height: 200,
+      width: 1883,
+      height: 974,
       alt: "Streaker - Habit Tracking Web App"
     },
     urls: {
       liveUrl: "https://streaker.in",
       githubUrl: "https://github.com/dexter-ifti/streaker"
     },
-    description: "A full-stack habit tracking application with user-friendly interface for tracking habits and streaks. Built with modern tech stack and scalable serverless architecture.",
-    tags: [
-      "HonoJS",
-      "PostgreSQL",
-      "Prisma ORM",
-      "ReactJS",
-      "Tailwind CSS",
-      "TypeScript",
-      "Cloudflare Workers",
-      "Tanstack React Query"
-    ]
+    description: "A habit tracker for checking off daily habits and seeing your streaks. Streaker has reached 150+ users.",
+    status: "Deployed personal project",
+    featured: true,
+    tags: ["React", "TypeScript", "Hono", "Cloudflare Workers", "PostgreSQL", "Neon", "Prisma ORM", "Prisma Accelerate", "Tailwind CSS", "TanStack Query"],
   },
   {
-    name: "paypulse",
+    name: "Mini-Cursor",
+    slug: "mini-cursor",
+    searchTitle: "Terminal AI Coding Assistant",
+    image: {
+      url: "/mini-cursor.png",
+      width: 1920,
+      height: 968,
+      alt: "Mini-Cursor - AI Coding Assistant"
+    },
+    urls: {
+      githubUrl: "https://github.com/dexter-ifti/mini-cursor"
+    },
+    description: "An experimental terminal coding assistant that explores how AI can generate code and use local development tools.",
+    status: "Prototype",
+    featured: true,
+    tags: ["Python", "LangChain", "LangGraph"],
+  },
+  {
+    name: "PayPulse",
     slug: "paypulse",
+    searchTitle: "Simulated Digital Wallet",
     image: {
       url: "/paypulse.png",
-      width: 400,
-      height: 200,
+      width: 1883,
+      height: 974,
       alt: "PayPulse - Payment App"
     },
     urls: {
       liveUrl: "https://pay-pulse-roan.vercel.app/",
       githubUrl: "https://github.com/dexter-ifti/PayPulse"
     },
-    description: "A Paytm-like payment application enabling secure money transfers and balance checking with robust financial transaction handling and data integrity.",
-    tags: [
-      "ReactJS",
-      "ExpressJS",
-      "MongoDB",
-      "Tailwind CSS",
-      "Zod",
-      "JWT",
-      "Database Transactions"
-    ]
+    description: "A simulated wallet for trying balance checks, transfers between demo accounts, and transaction history.",
+    status: "Demo",
+    tags: ["React", "Express.js", "MongoDB", "Mongoose", "Tailwind CSS", "Zod"],
   },
   {
-    name: "mini-cursor",
-    slug: "mini-cursor",
-    image: {
-      url: "/mini-cursor.png",
-      width: 400,
-      height: 200,
-      alt: "Mini-Cursor - AI Coding Assistant"
-    },
-    urls: {
-      githubUrl: "https://github.com/dexter-ifti/mini-cursor"
-    },
-    description: "A terminal-based AI coding assistant for streamlining full-stack project development with AI capabilities to generate boilerplate code. Integrated LangGraph and LangChain frameworks for advanced AI workflow orchestration and enabled direct command execution from terminal.",
-    tags: [
-      "Python",
-      "LangGraph",
-      "LangChain",
-      "AI",
-      "Terminal",
-      "Workflow Orchestration",
-      "Code Generation",
-      "CLI"
-    ]
-  },
-  {
-    name: "customizable caching api",
+    name: "Customizable Caching API",
     slug: "customizable-caching-api",
     image: {
       url: "/cache-api.png",
-      width: 400,
-      height: 200,
+      width: 1920,
+      height: 968,
       alt: "Customizable Caching API"
     },
     urls: {
       liveUrl: "https://my-cache-r4kn.onrender.com",
-      apiDocUrl: "https://my-cache-r4kn.onrender.com/doc",
+      apiDocUrl: "https://my-cache-r4kn.onrender.com/doc/",
       githubUrl: "https://github.com/dexter-ifti/my-cache"
     },
-    description: "A RESTful API service implementing a customizable caching system with size limitations, comprehensive documentation, and robust error handling.",
-    tags: [
-      "Node.js",
-      "Express.js",
-      "PostgreSQL",
-      "Prisma ORM",
-      "REST API",
-      "Redis"
-    ]
+    description: "An API for storing, retrieving, and removing cached values with a limit on the number of entries.",
+    status: "Personal project",
+    tags: ["Node.js", "Express.js", "Redis", "PostgreSQL", "Prisma ORM", "Swagger UI"],
   },
   {
-    name: "pencraft",
+    name: "Pencraft",
     slug: "pencraft",
+    searchTitle: "Full-Stack Blogging App",
     image: {
       url: "/pencraft.png",
-      width: 400,
-      height: 200,
+      width: 1920,
+      height: 968,
       alt: "Pencraft - Blog Website"
     },
     urls: {
       liveUrl: "https://pencraft-sage.vercel.app/",
       githubUrl: "https://github.com/dexter-ifti/Pencraft"
     },
-    description: "A dynamic blog platform allowing users to create and modify blog posts with efficient backend operations and optimal database management.",
-    tags: [
-      "ReactJS",
-      "Hono",
-      "Cloudflare Workers",
-      "PostgreSQL",
-      "Prisma ORM",
-      "Tailwind CSS",
-      "Zod",
-      "JWT"
-    ]
+    description: "A blogging app for writing, editing, publishing, and reading posts.",
+    status: "Personal project",
+    tags: ["React", "Hono", "Cloudflare Workers", "PostgreSQL", "Prisma ORM", "Tailwind CSS", "Zod"],
   },
   {
-    name: "social media api",
+    name: "Social Media API",
     slug: "social-media-api",
     image: {
       url: "/social-media-api.png",
-      width: 400,
-      height: 200,
+      width: 1920,
+      height: 968,
       alt: "Social Media API"
     },
     urls: {
       githubUrl: "https://github.com/dexter-ifti/anonymous-media"
     },
-    description: "A comprehensive backend for a social media app with RESTful APIs for user profiles, friend requests, comment functionality, and enhanced security features.",
-    tags: [
-      "ExpressJS",
-      "MongoDB",
-      "JWT",
-      "REST API",
-      "Password Hashing",
-      "Authentication"
-    ]
+    description: "A REST API for profiles, posts, likes, and friend lists.",
+    status: "Personal project",
+    tags: ["Express.js", "MongoDB", "JWT"],
   },
   {
-    name: "task manager api",
+    name: "Task Manager API",
     slug: "task-manager-api",
-    image: {
-      url: "/task-manager-api.png",
-      width: 400,
-      height: 200,
-      alt: "Task Manager API"
-    },
     urls: {
       githubUrl: "https://github.com/dexter-ifti/task-manager-backend",
-      apiUrl: "https://youse-ai-task.vercel.app"
+      apiDocUrl: "https://github.com/dexter-ifti/task-manager-backend#task-manager-api-documentation"
     },
-    description: "A backend API for task management with JWT authentication, CRUD operations, filtering/sorting capabilities, and MVC architecture.",
-    tags: [
-      "Node.js",
-      "ExpressJS",
-      "JWT",
-      "REST API",
-      "CRUD Operations",
-      "MVC Architecture",
-      "Authentication"
-    ]
+    description: "An API for creating and updating tasks, with filters and sorting for task lists.",
+    status: "Personal project",
+    tags: ["Node.js", "Express.js", "MongoDB", "JWT"],
   },
   {
-    name: "url shortener",
+    name: "URL Shortener",
     slug: "url-shortener",
-    image: {
-      url: "/url-shortener.png",
-      width: 400,
-      height: 200,
-      alt: "URL Shortener"
-    },
     urls: {
-      githubUrl: "https://github.com/dexter-ifti/100Xdevs/tree/main/04-react/07-pass-generator"
+      githubUrl: "https://github.com/dexter-ifti/url-shortner"
     },
-    description: "A URL shortening service with analytics tracking capabilities, providing shortened URLs for long web addresses.",
-    tags: [
-      "Node.js",
-      "Express.js",
-      "MongoDB",
-      "REST API",
-      "Analytics",
-      "URL Shortening"
-    ]
+    description: "A small service for creating short links that redirect to longer URLs.",
+    status: "Personal project",
+    tags: ["Node.js", "Express.js", "MongoDB"],
   },
   {
-    name: "currency converter",
+    name: "Currency Converter",
     slug: "currency-converter",
     image: {
       url: "/currency-convertor.png",
-      width: 400,
-      height: 200,
+      width: 1920,
+      height: 968,
       alt: "Currency Converter"
     },
     urls: {
       liveUrl: "https://main--gilded-cheesecake-66b01e.netlify.app/",
       githubUrl: "https://github.com/dexter-ifti/currency-converter"
     },
-    description: "A real-time currency conversion application with responsive design and custom React hooks for efficient data fetching and state management.",
-    tags: [
-      "ReactJS",
-      "HTML",
-      "Tailwind CSS",
-      "Custom Hooks",
-      "Responsive Design",
-      "Real-time Data"
-    ]
+    description: "A small web app for converting an amount between currencies using fetched exchange rates.",
+    status: "Personal project",
+    tags: ["React", "Tailwind CSS"],
   },
 ];
+
+export const FeaturedProjects = Projects.filter((project) => project.featured);
+export const OtherProjects = Projects.filter((project) => !project.featured);

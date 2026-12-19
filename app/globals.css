@@ -65,3 +65,25 @@ html:not(.dark) .text-neutral-950 {
 .image__container img {
   position: unset !important;
 }
+
+.skip-link {
+  @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-[60] focus:rounded-md focus:bg-neutral-900 focus:px-4 focus:py-2 focus:text-neutral-50;
+}
+
+:where(a, button, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid #a855f7;
+  outline-offset: 3px;
+}
+
+#main-content,
+#technical-skills,
+#schedule,
+.blog-content [id] {
+  scroll-margin-top: 5rem;
+}
+
+.hljs-keyword, .hljs-selector-tag, .hljs-literal { color: #d8b4fe; }
+.hljs-string, .hljs-attr { color: #86efac; }
+.hljs-title, .hljs-built_in, .hljs-variable { color: #93c5fd; }
+.hljs-number, .hljs-symbol { color: #fdba74; }
+.hljs-comment { color: #a3a3a3; }

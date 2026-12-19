@@ -1,7 +1,13 @@
 import { AiOutlineRight, AiOutlineMail } from "react-icons/ai";
 import { FiArrowUpRight, FiFileText, FiGithub, FiTwitter, FiLinkedin, FiCalendar } from "react-icons/fi";
-import { Projects } from "@/constants";
+import { FeaturedProjects } from "@/constants";
 import { getPublishedBlogPosts } from "@/constants/blogs";
+import {
+  digitalBizTech, education, leetCodeMilestone, profileDescription, profileHandle, profileImage,
+  profileLocation, profileName, profileRole, profiles, profileTitle,
+} from "@/constants/profile";
+import { absoluteUrl, pageMetadata, personId, projectPath, websiteId } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 import Link from "next/link";
 import WorkExperience from "@/components/workexp";
 import Blog from "@/components/blog";
@@ -9,41 +15,78 @@ import GithubStats from "@/components/githubstats";
 import CalEmbed from "@/components/CalEmbed";
 import SkillsSection from "@/components/SkillsSection";
 
+export const metadata = pageMetadata({ title: profileTitle, description: profileDescription, path: "/" });
+
+const profileGraph = [
+  {
+    "@type": "WebSite",
+    "@id": websiteId,
+    url: absoluteUrl("/"),
+    name: profileName,
+    publisher: { "@id": personId },
+  },
+  {
+    "@type": "ProfilePage",
+    "@id": absoluteUrl("/#profile"),
+    url: absoluteUrl("/"),
+    name: profileTitle,
+    description: profileDescription,
+    isPartOf: { "@id": websiteId },
+    mainEntity: { "@id": personId },
+  },
+  {
+    "@type": "Person",
+    "@id": personId,
+    name: profileName,
+    alternateName: profileHandle,
+    jobTitle: profileRole,
+    url: absoluteUrl("/"),
+    image: absoluteUrl(profileImage),
+    sameAs: Object.values(profiles),
+    worksFor: { "@type": "Organization", name: digitalBizTech.company, url: digitalBizTech.link },
+    alumniOf: { "@type": "EducationalOrganization", name: education.university },
+  },
+];
+
 export default function Home() {
   const publishedBlogs = getPublishedBlogPosts();
 
   return (
-    <main className="container mx-auto min-h-screen pt-6 items-center justify-center flex-col">
+    <main id="main-content" tabIndex={-1} className="container mx-auto min-h-screen pt-6 items-center justify-center flex-col">
+      <JsonLd graph={profileGraph} />
       <div className="flex mt-8 flex-col max-w-[640px] mx-auto p-5 lg:p-0">
         <div>
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2">
             <h1 className="text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">
-              Taha
+              {profileName}
             </h1>
-            <span className="text-base text-neutral-500 font-mono">/ dexter_ifti</span>
+            <span className="text-base text-neutral-600 dark:text-neutral-400 font-mono">/ {profileHandle}</span>
           </div>
 
           <p className="mt-4 text-xl font-medium text-gray-200 leading-snug">
-            Backend-focused full-stack developer building distributed systems, low-latency APIs, and AI agent workflows.
+            I build software and AI solutions that solve real problems.
           </p>
 
-          <p className="mt-3 text-base text-neutral-400 leading-relaxed max-w-[60ch]">
-            Designing reliable software around TypeScript/Python, Node.js/FastAPI, PostgreSQL, and Redis. Focused on concurrent worker queues, retrieval pipelines, and clean architectural tradeoffs.
+          <p className="mt-3 text-base text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-[60ch]">
+            I&apos;m a backend-focused Full Stack AI Engineer who enjoys understanding problems, designing practical solutions, and building software that people can actually use.
           </p>
         </div>
 
         <div className="flex items-start mt-2 w-full justify-start flex-col">
           <div className="flex flex-col gap-4 w-full mt-4">
-            <a
-              href="mailto:tahaiftikhar8@gmail.com"
-              className="group inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition-colors w-fit"
-            >
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-              </span>
-              <span>Available for new opportunities</span>
-            </a>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+              <a
+                href="mailto:tahaiftikhar8@gmail.com"
+                className="inline-flex items-center gap-2 text-gray-300 transition-colors hover:text-neutral-900 dark:hover:text-white"
+              >
+                <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+                  <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                </span>
+                <span>Available for new opportunities</span>
+              </a>
+              <span className="text-neutral-600 dark:text-neutral-400">{profileLocation}</span>
+            </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
@@ -70,7 +113,7 @@ export default function Home() {
 
               <div className="flex items-center gap-2 sm:ml-auto">
                 <a
-                  href="https://www.x.com/DexterIfti/"
+                  href={profiles.x}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X / Twitter profile"
@@ -79,7 +122,7 @@ export default function Home() {
                   <FiTwitter className="text-lg" />
                 </a>
                 <a
-                  href="https://github.com/dexter-ifti"
+                  href={profiles.github}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub profile"
@@ -88,7 +131,7 @@ export default function Home() {
                   <FiGithub className="text-lg" />
                 </a>
                 <a
-                  href="https://www.linkedin.com/in/ifti-taha/"
+                  href={profiles.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn profile"
@@ -97,7 +140,7 @@ export default function Home() {
                   <FiLinkedin className="text-lg" />
                 </a>
                 <a
-                  href="https://leetcode.com/ifti_taha/"
+                  href={profiles.leetCode}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LeetCode profile"
@@ -121,30 +164,31 @@ export default function Home() {
           </div>
         </div>
 
-        <WorkExperience /> 
+        <WorkExperience />
         <SkillsSection />
         <div className="mt-8">
           <div className="flex justify-between items-center">
-            <h2 className="text-2xl text-white mt-5 mb-5 font-bold tracking-[-0.02em]">Projects</h2>
-            <Link href="/project" className="text-neutral-500 hover:underline">
-              more
+            <h2 className="text-2xl text-white mt-5 mb-5 font-bold tracking-[-0.02em]">Featured Projects</h2>
+            <Link href="/project" className="text-neutral-600 hover:underline dark:text-neutral-400">
+              All projects
             </Link>
           </div>
           <div className="flex flex-col">
-            {Projects.slice(0, 5).map((project) => (
+            {FeaturedProjects.map((project) => (
               <Link
                 className="proj group"
-                key={project.name.replace(" ", "-")}
-                href={`/project/${project.slug}`}
+                key={project.slug}
+                href={projectPath(project.slug)}
               >
                 <article className="flex w-full items-center justify-between gap-3 py-3">
                   <div className="min-w-0 flex-1">
-                    <h1 className="break-words text-lg font-medium leading-[1.3em] text-left text-gray-300 group-hover:text-white">
+                    <h3 className="break-words text-lg font-medium leading-[1.3em] text-left text-gray-300 group-hover:text-white">
                       {project.name}
-                    </h1>
+                    </h3>
                   </div>
                   <div className="min-w-4 flex-1 border-y border-neutral-700 transition duration-150 opacity-80 group-hover:border-white"></div>
                   <AiOutlineRight
+                    aria-hidden="true"
                     className="text-gray-400 transition-all duration-150 group-hover:text-white h-4 w-4 shrink-0"
                     size={20}
                   />
@@ -154,15 +198,34 @@ export default function Home() {
           </div>
         </div>
 
+        <section className="mt-8 border-t border-white/10 pt-8" aria-labelledby="education">
+          <h2 id="education" className="text-xl font-bold tracking-[-0.02em] text-white">
+            Education &amp; Community
+          </h2>
+          <div className="mt-3 space-y-2 text-sm leading-6 text-gray-300">
+            <p>
+              <strong>{education.degree}</strong>
+              <br />
+              {education.university} · {education.years} · CGPA {education.cgpa}
+            </p>
+            <p>
+              {leetCodeMilestone} I use Java to practice data structures and algorithms.
+            </p>
+            <p>
+              I helped lead the university Code Club and organize coding competitions and hackathons, including CodeCraft Championship and CodeSprint.
+            </p>
+          </div>
+        </section>
+
         {publishedBlogs.length > 0 ? (
           <section className="mt-8">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl text-white mt-5 mb-5">Blogs</h2>
-              <Link href="/blog" className="text-neutral-500 hover:underline">
-                more
+              <h2 className="text-2xl text-white mt-5 mb-5">Engineering Blog</h2>
+              <Link href="/blog" className="text-neutral-600 hover:underline dark:text-neutral-400">
+                All articles
               </Link>
             </div>
-            <Blog limit={2} />
+            <Blog limit={2} headingLevel={3} />
           </section>
         ) : null}
 
@@ -170,12 +233,12 @@ export default function Home() {
           <div className="flex items-center justify-between">
             <h2 className="text-2xl text-white mt-5 mb-4">GitHub activity</h2>
             <a
-              href="https://github.com/dexter-ifti"
+              href={profiles.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-neutral-500 hover:underline"
+              className="text-neutral-600 hover:underline dark:text-neutral-400"
             >
-              view profile
+              GitHub profile
             </a>
           </div>
           <GithubStats username="dexter-ifti" />
@@ -183,14 +246,12 @@ export default function Home() {
 
         <CalEmbed />
 
-        <section className="mt-10 border-t border-white/10 py-8">
+        <footer className="mt-10 border-t border-white/10 py-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-2xl text-white">Contact</h2>
               <p className="mt-3 max-w-[56ch] text-pretty text-base leading-7 text-gray-300">
-                Building a backend-heavy product, AI workflow, or developer
-                tool? Send the context and I&apos;ll reply with the clearest
-                next step.
+                Have a problem you want to solve with software or AI? I&apos;d be happy to discuss it.
               </p>
             </div>
             <a
@@ -203,34 +264,34 @@ export default function Home() {
           </div>
           <div className="mt-5 flex flex-wrap gap-3 text-sm">
             <a
-              href="https://github.com/dexter-ifti"
+              href={profiles.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-gray-400 outline-none transition-colors hover:text-white focus-visible:text-white"
+              className="inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white focus-visible:text-white"
             >
               GitHub
               <FiArrowUpRight aria-hidden="true" />
             </a>
             <a
-              href="https://www.linkedin.com/in/ifti-taha/"
+              href={profiles.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-gray-400 outline-none transition-colors hover:text-white focus-visible:text-white"
+              className="inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white focus-visible:text-white"
             >
               LinkedIn
               <FiArrowUpRight aria-hidden="true" />
             </a>
             <a
-              href="https://www.x.com/DexterIfti/"
+              href={profiles.x}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-gray-400 outline-none transition-colors hover:text-white focus-visible:text-white"
+              className="inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white focus-visible:text-white"
             >
               X/Twitter
               <FiArrowUpRight aria-hidden="true" />
             </a>
           </div>
-        </section>
+        </footer>
 
       </div>
     </main>

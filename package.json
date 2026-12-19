@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "check:seo": "node scripts/check-seo.mjs"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",
@@ -20,6 +21,7 @@
     "clsx": "^2.1.0",
     "eslint": "8.57.0",
     "eslint-config-next": "14.1.0",
+    "highlight.js": "11.11.1",
     "next": "14.1.0",
     "next-themes": "^0.4.6",
     "postcss": "8.4.35",

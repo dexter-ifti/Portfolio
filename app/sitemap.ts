@@ -1,50 +1,18 @@
-import { MetadataRoute } from 'next'
-import { Projects } from '@/constants'
+import type { MetadataRoute } from "next";
+import { Projects } from "@/constants";
+import { getPublishedBlogPosts } from "@/constants/blogs";
+import { absoluteUrl, articlePath, indexablePages, projectPath } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://ifti.engineer'
-  
-  // Base routes
-  const routes = [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: 'monthly' as const,
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/project`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly' as const,
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly' as const,
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/resume`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly' as const,
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/hackathons`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly' as const,
-      priority: 0.8,
-    },
-  ]
+  const articles = getPublishedBlogPosts();
 
-  // Add individual project routes
-  const projectRoutes = Projects.map((project) => ({
-    url: `${baseUrl}/project/${project.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly' as const,
-    priority: 0.6,
-  }))
-
-  return [...routes, ...projectRoutes]
-} 
+  return [
+    ...indexablePages.map((path) => ({ url: absoluteUrl(path) })),
+    ...Projects.map(({ slug }) => ({ url: absoluteUrl(projectPath(slug)) })),
+    ...(articles.length ? [{ url: absoluteUrl("/blog") }] : []),
+    ...articles.map((post) => ({
+      url: absoluteUrl(articlePath(post.slug)),
+      lastModified: post.updatedAt ?? post.publishedAt,
+    })),
+  ];
+}

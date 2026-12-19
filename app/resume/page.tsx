@@ -1,15 +1,25 @@
+import { pageMetadata } from "@/lib/seo";
 import BackButton from "@/components/shared/back";
+import ResumePreview from "@/components/ResumePreview";
 import { FiDownload, FiExternalLink } from "react-icons/fi";
+
+export const metadata = pageMetadata({
+  title: "Resume",
+  description: "View or download Taha Iftikhar’s resume for experience in full-stack AI engineering, backend services, and document processing.",
+  path: "/resume",
+});
+
+const resumePdf = "/TahaResume.pdf";
 
 export default function Resume() {
   return (
-    <main className="container mx-auto min-h-screen py-10 px-4">
+    <main id="main-content" tabIndex={-1} className="container mx-auto min-h-screen py-10 px-4">
       <div className="max-w-[640px] mx-auto">
         <div className="flex items-center justify-between">
           <BackButton fallbackUrl="/" />
           <div className="flex items-center gap-2">
             <a
-              href="/TahaResume.pdf"
+              href={resumePdf}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-gray-200 transition-colors hover:bg-white/10 hover:text-white"
@@ -18,7 +28,7 @@ export default function Resume() {
               Open PDF
             </a>
             <a
-              href="/TahaResume.pdf"
+              href={resumePdf}
               download="Taha_Resume.pdf"
               className="inline-flex items-center gap-2 rounded-md bg-white px-3.5 py-2 text-xs font-medium text-neutral-950 transition-colors hover:bg-gray-200"
             >
@@ -27,16 +37,9 @@ export default function Resume() {
             </a>
           </div>
         </div>
-        <h1 className="my-6 text-3xl font-bold text-white tracking-[-0.02em]">Resume</h1>
-        <div className="bg-neutral-900/60 border border-white/10 p-2 sm:p-4 rounded-xl shadow-xl mb-6">
-          <div className="relative aspect-[8.5/11] w-full rounded-lg overflow-hidden bg-neutral-950">
-            <iframe
-              src="/TahaResume.pdf"
-              className="w-full h-full"
-              title="Taha's Resume"
-            />
-          </div>
-        </div>
+        <h1 className="my-6 text-3xl font-bold text-white tracking-[-0.02em]">Taha Iftikhar’s Resume</h1>
+        <p className="mb-6 text-gray-300">Backend-focused Full Stack AI Engineer working on backend services, AI applications, and document processing.</p>
+        <ResumePreview src={resumePdf} />
       </div>
     </main>
   );

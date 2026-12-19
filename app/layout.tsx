@@ -1,61 +1,50 @@
 import "./globals.css";
 import { Hanken_Grotesk } from "next/font/google";
-const font = Hanken_Grotesk({ subsets: ["latin"] });
-import { OpenPanelComponent } from '@openpanel/nextjs';
+import { OpenPanelComponent } from "@openpanel/nextjs";
 import Script from "next/script";
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import Navbar from "@/components/navbar";
+import { ThemeProvider } from "@/components/theme-provider";
+import { profileName, profileTitle } from "@/constants/profile";
+import { Projects } from "@/constants";
+import { getPublishedBlogPosts } from "@/constants/blogs";
+import { absoluteUrl, articlePath, indexablePages, projectPath, siteOrigin } from "@/lib/seo";
+
+const font = Hanken_Grotesk({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ifti.engineer"),
-  title: {
-    default: "Taha",
-    template: "%s | Taha",
-  },
-  description: "Full Stack Web Developer and Engineer from India, specializing in Node.js, React, and TypeScript.",
-  keywords: ["Full Stack Developer", "Web Designer", "Backend Developer", "React", "TypeScript", "India", "Python"],
-  authors: [{ name: "Taha", url: "https://ifti.engineer/" }],
-  creator: "Taha",
+  metadataBase: new URL(siteOrigin),
+  title: profileTitle,
+  authors: [{ name: profileName, url: absoluteUrl("/") }],
+  creator: profileName,
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/icon.png', type: 'image/png' }
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png" },
     ],
-    shortcut: '/favicon.ico',
-    apple: '/apple-icon.png',
-  },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: "https://ifti.engineer",
-    siteName: "Taha's Portfolio",
-    title: "Taha - Backend Developer",
-    description: "Full Stack Web Developer and Designer from India, specializing in Backend, React, and TypeScript.",
-    images: [
-      {
-        url: "https://ifti.engineer/Website_overview.png",
-        width: 1200,
-        height: 675,
-        alt: "Taha's Profile Picture",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    site: "@DexterIfti",
-    creator: "@DexterIfti",
-    images: [
-      {
-        url: "https://ifti.engineer/Website_overview.png",
-        width: 1200,
-        height: 675,
-        alt: "Taha's Profile Picture",
-      },
-    ],
+    apple: "/apple-icon.png",
   },
 };
 
-import { ThemeProvider } from "@/components/theme-provider";
+// The existing integration accepts a browser function as source text.
+const trackedPaths = [
+  ...indexablePages, "/blog",
+  ...Projects.map(({ slug }) => projectPath(slug)),
+  ...getPublishedBlogPosts().map(({ slug }) => articlePath(slug)),
+];
+const analyticsFilter = `(event) => {
+  if (location.origin !== ${JSON.stringify(siteOrigin)} ||
+      event.type !== "track" || event.payload.name !== "screen_view") return false;
+  const properties = event.payload.properties;
+  const path = location.pathname;
+  if (!${JSON.stringify(trackedPaths)}.includes(path)) return false;
+  properties.__path = location.origin + path;
+  if (properties.__referrer) {
+    try { properties.__referrer = new URL(properties.__referrer).origin; }
+    catch { delete properties.__referrer; }
+  }
+  return true;
+}`;
 
 export default function RootLayout({
   children,
@@ -69,10 +58,12 @@ export default function RootLayout({
           <OpenPanelComponent
             clientId="89e02301-b6bb-4341-a2b4-29d138532b7b"
             trackScreenViews={true}
+            filter={analyticsFilter}
           />
+          <a href="#main-content" className="skip-link">Skip to content</a>
           <Navbar />
           {children}
-          <Script src="/oneko.js" strategy="afterInteractive" />
+          <Script src="/oneko.js" strategy="lazyOnload" />
         </ThemeProvider>
       </body>
     </html>
