@@ -1,11 +1,10 @@
 // oneko.js: https://github.com/adryd325/oneko.js
 
 (function oneko() {
-    const isReducedMotion =
-      window.matchMedia(`(prefers-reduced-motion: reduce)`) === true ||
-      window.matchMedia(`(prefers-reduced-motion: reduce)`).matches === true;
-  
-    if (isReducedMotion) return;
+    const canAnimate = window.matchMedia(
+      "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
+    );
+    if (!canAnimate.matches) return;
   
     const nekoEl = document.createElement("div");
   
@@ -94,9 +93,9 @@
       nekoEl.style.imageRendering = "pixelated";
       nekoEl.style.left = `${nekoPosX - 16}px`;
       nekoEl.style.top = `${nekoPosY - 16}px`;
-      nekoEl.style.zIndex = 2147483647;
+      nekoEl.style.zIndex = 40;
   
-      let nekoFile = "./oneko.gif"
+      let nekoFile = "/oneko.gif"
       const curScript = document.currentScript
       if (curScript && curScript.dataset.cat) {
         nekoFile = curScript.dataset.cat
@@ -105,19 +104,22 @@
   
       document.body.appendChild(nekoEl);
   
-      document.addEventListener("mousemove", function (event) {
-        mousePosX = event.clientX;
-        mousePosY = event.clientY;
-      });
+      document.addEventListener("mousemove", trackMouse);
   
       window.requestAnimationFrame(onAnimationFrame);
+    }
+
+    function trackMouse(event) {
+      mousePosX = event.clientX;
+      mousePosY = event.clientY;
     }
   
     let lastFrameTimestamp;
   
     function onAnimationFrame(timestamp) {
-      // Stops execution if the neko element is removed from DOM
-      if (!nekoEl.isConnected) {
+      if (!nekoEl.isConnected || !canAnimate.matches) {
+        document.removeEventListener("mousemove", trackMouse);
+        nekoEl.remove();
         return;
       }
       if (!lastFrameTimestamp) {

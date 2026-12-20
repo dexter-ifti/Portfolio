@@ -1,12 +1,12 @@
 export default function Loading() {
   return (
     <div
-      className={"flex flex-col items-center h-screen justify-center w-full"}
+      className="flex w-full flex-1 flex-col items-center justify-center"
     >
       <div role="status">
         <svg
           aria-hidden="true"
-          className="w-8 h-8 mr-2 text-gray-200 animate-spin dark:text-gray-600 fill-blue-600"
+          className="w-8 h-8 mr-2 text-gray-200 motion-safe:animate-spin dark:text-gray-600 fill-blue-600"
           viewBox="0 0 100 101"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"

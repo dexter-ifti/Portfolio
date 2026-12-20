@@ -49,9 +49,9 @@ const profileGraph = [
 
 export default function Home() {
   return (
-    <main id="main-content" tabIndex={-1} className="container mx-auto min-h-screen pt-6 items-center justify-center flex-col">
+    <main id="main-content" tabIndex={-1} className="container mx-auto pt-2 sm:pt-6">
       <JsonLd graph={profileGraph} />
-      <div className="flex mt-8 flex-col max-w-[640px] mx-auto p-5 lg:p-0">
+      <div className="mx-auto mt-2 flex max-w-[640px] flex-col p-5 sm:mt-8 lg:p-0">
         <div>
           <div className="flex flex-wrap items-baseline gap-x-2">
             <h1 className="text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">
@@ -74,7 +74,7 @@ export default function Home() {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
               <a
                 href="mailto:tahaiftikhar8@gmail.com"
-                className="inline-flex items-center gap-2 text-gray-300 transition-colors hover:text-neutral-900 dark:hover:text-white"
+                className="control-target inline-flex items-center gap-2 text-gray-300 transition-colors hover:text-neutral-900 dark:hover:text-white"
               >
                 <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
                   <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-emerald-400 opacity-75"></span>
@@ -88,33 +88,33 @@ export default function Home() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/resume"
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-semibold text-neutral-950 outline-none transition-colors hover:bg-gray-200 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
+                className="control-target inline-flex items-center justify-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-semibold text-neutral-950 outline-none transition-colors hover:bg-gray-200 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
               >
                 <FiFileText aria-hidden="true" />
                 View resume
               </Link>
               <a
                 href="#schedule"
-                className="inline-flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-gray-200 outline-none transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
+                className="control-target inline-flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-gray-200 outline-none transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
               >
                 <FiCalendar aria-hidden="true" />
                 Schedule chat
               </a>
               <a
                 href="mailto:tahaiftikhar8@gmail.com"
-                className="inline-flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-gray-200 outline-none transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
+                className="control-target inline-flex items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-gray-200 outline-none transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
               >
                 <AiOutlineMail aria-hidden="true" />
                 Email me
               </a>
 
-              <div className="flex items-center gap-2 sm:ml-auto">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:ml-auto">
                 <a
                   href={profiles.x}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X / Twitter profile"
-                  className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-gray-300 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 outline-none"
+                  className="control-target flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-gray-300 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 outline-none"
                 >
                   <FiTwitter className="text-lg" />
                 </a>
@@ -123,7 +123,7 @@ export default function Home() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub profile"
-                  className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-gray-300 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 outline-none"
+                  className="control-target flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-gray-300 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 outline-none"
                 >
                   <FiGithub className="text-lg" />
                 </a>
@@ -132,7 +132,7 @@ export default function Home() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn profile"
-                  className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-gray-300 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 outline-none"
+                  className="control-target flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-gray-300 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 outline-none"
                 >
                   <FiLinkedin className="text-lg" />
                 </a>
@@ -141,7 +141,7 @@ export default function Home() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LeetCode profile"
-                  className="flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-gray-300 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 outline-none"
+                  className="control-target flex items-center justify-center rounded-md border border-white/10 bg-white/[0.04] p-2.5 text-gray-300 transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 outline-none"
                 >
                   <svg
                     width="18"
@@ -167,7 +167,7 @@ export default function Home() {
             <h2 id="featured-projects" className="text-2xl font-bold tracking-[-0.02em] text-white">
               Featured Projects
             </h2>
-            <Link href="/project" className="text-sm text-neutral-600 hover:underline dark:text-neutral-400">
+            <Link href="/project" className="control-target inline-flex items-center text-sm text-neutral-600 hover:underline dark:text-neutral-400">
               All projects
             </Link>
           </div>
@@ -192,7 +192,7 @@ export default function Home() {
                         {project.featured.category}
                       </span>
                     </div>
-                    <p id={`featured-${project.slug}-summary`} className="mt-0.5 text-pretty text-sm leading-snug text-gray-400">
+                    <p id={`featured-${project.slug}-summary`} className="mt-0.5 text-pretty text-base leading-snug text-gray-400">
                       {project.featured.description}
                     </p>
                   </div>
@@ -217,7 +217,7 @@ export default function Home() {
           <h2 id="education" className="text-xl font-bold tracking-[-0.02em] text-white">
             Education &amp; Community
           </h2>
-          <div className="mt-3 space-y-2 text-sm leading-6 text-gray-300">
+          <div className="mt-3 space-y-2 text-base leading-6 text-gray-300">
             <p>
               <strong>{education.degree}</strong>
               <br />
@@ -239,7 +239,7 @@ export default function Home() {
               href={profiles.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-neutral-600 hover:underline dark:text-neutral-400"
+              className="control-target inline-flex items-center text-neutral-600 hover:underline dark:text-neutral-400"
             >
               GitHub profile
             </a>
@@ -259,10 +259,10 @@ export default function Home() {
             </div>
             <a
               href="mailto:tahaiftikhar8@gmail.com"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-md bg-neutral-700 px-4 py-2.5 text-sm font-semibold text-white outline-none transition-colors hover:bg-neutral-900 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
+              className="control-target inline-flex max-w-full items-center justify-center gap-2 rounded-md [overflow-wrap:anywhere] sm:shrink-0 bg-neutral-700 px-4 py-2.5 text-sm font-semibold text-white outline-none transition-colors hover:bg-neutral-900 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
             >
-              tahaiftikhar8@gmail.com
-              <FiArrowUpRight aria-hidden="true" />
+              <span className="min-w-0">tahaiftikhar8@gmail.com</span>
+              <FiArrowUpRight aria-hidden="true" className="shrink-0" />
             </a>
           </div>
           <div className="mt-5 flex flex-wrap gap-3 text-sm">
@@ -270,7 +270,7 @@ export default function Home() {
               href={profiles.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white focus-visible:text-white"
+              className="control-target inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white focus-visible:text-white"
             >
               GitHub
               <FiArrowUpRight aria-hidden="true" />
@@ -279,7 +279,7 @@ export default function Home() {
               href={profiles.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white focus-visible:text-white"
+              className="control-target inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white focus-visible:text-white"
             >
               LinkedIn
               <FiArrowUpRight aria-hidden="true" />
@@ -288,7 +288,7 @@ export default function Home() {
               href={profiles.x}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white focus-visible:text-white"
+              className="control-target inline-flex items-center gap-2 text-gray-400 transition-colors hover:text-white focus-visible:text-white"
             >
               X/Twitter
               <FiArrowUpRight aria-hidden="true" />

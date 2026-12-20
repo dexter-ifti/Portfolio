@@ -14,7 +14,7 @@ export default function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="h-8 w-8 rounded-md border border-neutral-200 dark:border-white/10 bg-neutral-100 dark:bg-white/[0.04]" />
+      <div className="control-target rounded-md border border-neutral-200 dark:border-white/10 bg-neutral-100 dark:bg-white/[0.04]" />
     );
   }
 
@@ -24,7 +24,7 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="flex h-8 w-8 items-center justify-center rounded-md border border-neutral-200 dark:border-white/10 bg-neutral-100 dark:bg-white/[0.04] text-neutral-600 dark:text-gray-300 transition-colors hover:bg-neutral-200 dark:hover:bg-white/10 hover:text-neutral-900 dark:hover:text-white focus-visible:ring-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-white/60 outline-none"
+      className="control-target flex items-center justify-center rounded-md border border-neutral-200 dark:border-white/10 bg-neutral-100 dark:bg-white/[0.04] text-neutral-600 dark:text-gray-300 transition-colors hover:bg-neutral-200 dark:hover:bg-white/10 hover:text-neutral-900 dark:hover:text-white focus-visible:ring-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-white/60 outline-none"
       aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}
     >

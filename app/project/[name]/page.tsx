@@ -74,7 +74,7 @@ function SectionList({
       <h2 className="text-xl font-semibold text-white">{title}</h2>
       <ul className="mt-4 space-y-3">
         {items.map((item) => (
-          <li key={item} className="flex gap-3 text-sm leading-6 text-gray-300">
+          <li key={item} className="flex gap-3 text-base leading-6 text-gray-300">
             <FiCheckCircle
               aria-hidden="true"
               className="mt-1 h-4 w-4 shrink-0 text-emerald-300"
@@ -84,6 +84,46 @@ function SectionList({
         ))}
       </ul>
     </section>
+  );
+}
+
+function ProjectImage({
+  src,
+  alt,
+  width,
+  height,
+  source,
+  priority = false,
+}: {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  source?: string;
+  priority?: boolean;
+}) {
+  return (
+    <figure className="overflow-hidden rounded-lg border border-white/10 bg-neutral-900/40">
+      <Image
+        className="h-auto w-full"
+        src={src}
+        alt={alt}
+        width={width}
+        height={height}
+        sizes="(max-width: 800px) calc(100vw - 40px), 760px"
+        priority={priority}
+      />
+      <figcaption className="flex flex-wrap items-center justify-between gap-x-3 border-t border-white/10 px-3 text-sm text-gray-400">
+        <a
+          href={src}
+          aria-label={`View full size: ${alt}`}
+          className="control-target inline-flex items-center gap-2 underline underline-offset-4 hover:text-neutral-900 dark:hover:text-white"
+        >
+          View full size <FiArrowUpRight aria-hidden="true" className="shrink-0" />
+        </a>
+        {source && <span className="py-1">Source: {source}</span>}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -106,7 +146,7 @@ async function ProjectPage(props: Props) {
     Object.values(project.urls).find(Boolean);
 
   return (
-    <main id="main-content" tabIndex={-1} className="container mx-auto min-h-screen px-5 pb-16 pt-6">
+    <main id="main-content" tabIndex={-1} className="container mx-auto px-5 pb-16 pt-6">
       <JsonLd graph={[
         {
           "@type": "CreativeWork",
@@ -130,7 +170,7 @@ async function ProjectPage(props: Props) {
         </div>
 
         <article>
-          <header className="mt-8 grid gap-6 lg:grid-cols-[1fr_15rem] lg:items-start">
+          <header className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
             <div>
               <div className="flex flex-wrap gap-2 text-xs font-medium text-neutral-600 dark:text-neutral-400">
                 <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1">
@@ -152,7 +192,7 @@ async function ProjectPage(props: Props) {
                   target="_blank"
                   rel="noreferrer"
                   key={key}
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-neutral-700 px-3 py-2 text-sm font-semibold text-white outline-none transition-colors hover:bg-neutral-900 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
+                  className="control-target inline-flex items-center justify-center gap-2 rounded-md bg-neutral-700 px-3 py-2 text-sm font-semibold text-white outline-none transition-colors hover:bg-neutral-900 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111010]"
                 >
                   {key === "githubUrl" ? (
                     <FiGithub aria-hidden="true" />
@@ -166,24 +206,16 @@ async function ProjectPage(props: Props) {
           </header>
 
           {project.image ? (
-            <figure className="mt-8">
-              <div className="overflow-hidden rounded-lg border border-white/10 bg-neutral-900/40">
-                <Image
-                  className="mx-auto h-auto w-full object-cover"
-                  src={project.image.url}
-                  alt={project.image.alt}
-                  priority
-                  sizes="(max-width: 800px) calc(100vw - 40px), 760px"
-                  width={project.image.width}
-                  height={project.image.height}
-                />
-              </div>
-              {project.image.source ? (
-                <figcaption className="mt-2 text-center text-sm text-gray-400">
-                  Source: {project.image.source}
-                </figcaption>
-              ) : null}
-            </figure>
+            <div className="mt-8">
+              <ProjectImage
+                src={project.image.url}
+                alt={project.image.alt}
+                width={project.image.width}
+                height={project.image.height}
+                source={project.image.source}
+                priority
+              />
+            </div>
           ) : null}
 
           {caseStudy ? (
@@ -214,20 +246,7 @@ async function ProjectPage(props: Props) {
               <h2 className="text-xl font-semibold text-white">Screenshots</h2>
               <div className="mt-4 grid gap-4">
                 {screenshots.map((screenshot) => (
-                  <figure
-                    key={screenshot.src}
-                    className="overflow-hidden rounded-lg border border-white/10 bg-neutral-900/40"
-                  >
-                    <Image
-                      className="h-auto w-full object-cover"
-                      src={screenshot.src}
-                      alt={screenshot.alt}
-                      width={screenshot.width}
-                      height={screenshot.height}
-                      sizes="(max-width: 800px) calc(100vw - 40px), 760px"
-                      loading="lazy"
-                    />
-                  </figure>
+                  <ProjectImage key={screenshot.src} {...screenshot} />
                 ))}
               </div>
             </section>
@@ -253,7 +272,7 @@ async function ProjectPage(props: Props) {
                 href={primaryProjectUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="group inline-flex items-center gap-2 text-sm font-semibold text-gray-300 outline-none transition-colors hover:text-white focus-visible:text-white"
+                className="control-target group inline-flex items-center gap-2 text-sm font-semibold text-gray-300 outline-none transition-colors hover:text-white focus-visible:text-white"
               >
                 {project.urls.githubUrl ? `View ${project.name} source` : `Open ${project.name}`}
                 <FiArrowUpRight
@@ -269,7 +288,7 @@ async function ProjectPage(props: Props) {
             <h2 className="text-xl font-semibold">Related engineering articles</h2>
             <ul className="mt-3 space-y-2">
               {relatedArticles.map(({ slug, title }) => (
-                <li key={slug}><Link href={articlePath(slug)} className="underline underline-offset-4">{title}</Link></li>
+                <li key={slug}><Link href={articlePath(slug)} className="control-target inline-flex items-center underline underline-offset-4">{title}</Link></li>
               ))}
             </ul>
           </aside>

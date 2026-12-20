@@ -17,7 +17,7 @@ export default function WorkExperience() {
             alt=""
             width={40}
             height={40}
-            className="h-10 w-10 shrink-0 rounded-md bg-neutral-900 p-1 dark:bg-transparent dark:p-0"
+            className="h-10 w-10 shrink-0 rounded-md bg-neutral-900 object-contain p-1 dark:bg-transparent dark:p-0"
           />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -34,9 +34,9 @@ export default function WorkExperience() {
             </div>
           </div>
         </div>
-        <p className="mt-3 text-sm leading-6 text-gray-300">{experience.description}</p>
-        <details className="mt-2 text-sm leading-6 text-gray-400">
-          <summary className="w-fit cursor-pointer hover:text-neutral-900 dark:hover:text-white">Responsibilities</summary>
+        <p className="mt-3 text-base leading-6 text-gray-300">{experience.description}</p>
+        <details className="mt-2 text-base leading-6 text-gray-400">
+          <summary className="control-target w-fit cursor-pointer py-2.5 hover:text-neutral-900 dark:hover:text-white">Responsibilities</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {experience.responsibilities.map((responsibility) => (
               <li key={responsibility}>{responsibility}</li>

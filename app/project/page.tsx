@@ -17,7 +17,7 @@ const projectGroups = [
 
 export default function Project() {
   return (
-    <main id="main-content" tabIndex={-1} className="container mx-auto min-h-screen px-5 pb-16 pt-6">
+    <main id="main-content" tabIndex={-1} className="container mx-auto px-5 pb-16 pt-6">
       <div className="flex flex-col max-w-[640px] mx-auto">
         <div className="w-fit">
           <BackButton fallbackUrl="/" />
@@ -47,7 +47,7 @@ export default function Project() {
                           {project.name}
                         </h3>
                       </div>
-                      <p className="mt-1.5 text-sm leading-6 text-gray-400">
+                      <p className="mt-1.5 text-base leading-6 text-gray-400">
                         {project.description}
                       </p>
                       <p className="mt-2 text-xs font-medium text-gray-400">{project.status}</p>

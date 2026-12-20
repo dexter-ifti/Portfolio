@@ -48,7 +48,7 @@ export default function ArticlePage({ params }: { params: { slug: string } }) {
     .slice(0, 3);
 
   return (
-    <main id="main-content" tabIndex={-1} className="blog-content mx-auto min-h-screen max-w-[1040px] px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
+    <main id="main-content" tabIndex={-1} className="blog-content mx-auto w-full max-w-[1040px] px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       <JsonLd graph={[
         {
           "@type": "BlogPosting",

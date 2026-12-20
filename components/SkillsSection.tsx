@@ -37,7 +37,7 @@ export default function SkillsSection() {
                   {domain.title}
                 </h3>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-neutral-600 dark:text-gray-400">
+              <p className="mt-2 text-base leading-relaxed text-neutral-600 dark:text-gray-400">
                 {domain.description}
               </p>
               <div className="mt-3 flex flex-wrap gap-1.5">

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FiRefreshCw } from "react-icons/fi";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { FiChevronLeft, FiChevronRight, FiRefreshCw } from "react-icons/fi";
 
 const CACHE_KEY_PREFIX = "github-commits-v4-";
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -105,7 +105,17 @@ function parseDate(date: string) {
   return new Date(`${date}T00:00:00Z`);
 }
 
+function describeDay({ date, contributionCount }: ContributionDay) {
+  const unit = contributionCount === 1 ? "contribution" : "contributions";
+  return `${contributionCount.toLocaleString()} ${unit} on ${dateFormatter.format(parseDate(date))}`;
+}
+
 function ContributionHeatmap({ calendar }: { calendar: GithubStatsData["calendar"] }) {
+  const [selectedDate, setSelectedDate] = useState<string>();
+  const chart = useRef<HTMLDivElement>(null);
+  const instructionsId = useId();
+  const days = calendar.weeks.flatMap(({ contributionDays }) => contributionDays);
+  const selectedIndex = Math.max(0, days.findIndex(({ date }) => date === selectedDate));
   const start = parseDate(calendar.startDate);
   const end = parseDate(calendar.endDate);
   // Use a Sunday start and UTC day offsets so daylight saving cannot shift a date.
@@ -137,53 +147,147 @@ function ContributionHeatmap({ calendar }: { calendar: GithubStatsData["calendar
     nextLabelColumn = labelColumn + labelSpan;
   }
 
+  function selectDay(index: number, moveFocus = false) {
+    const day = days[index];
+    if (!day) return;
+
+    setSelectedDate(day.date);
+    const region = chart.current;
+    const button = region?.querySelector<HTMLButtonElement>(`[data-day-index="${index}"]`);
+    if (!region || !button) return;
+
+    if (moveFocus) button.focus({ preventScroll: true });
+    const viewport = region.getBoundingClientRect();
+    const cell = button.getBoundingClientRect();
+    if (cell.left < viewport.left) region.scrollLeft += cell.left - viewport.left;
+    if (cell.right > viewport.right) region.scrollLeft += cell.right - viewport.right;
+  }
+
+  function navigateDays(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex: number;
+    switch (event.key) {
+      case "ArrowUp":
+        nextIndex = index - 1;
+        break;
+      case "ArrowDown":
+        nextIndex = index + 1;
+        break;
+      case "ArrowLeft":
+      case "ArrowRight": {
+        const direction = event.key === "ArrowLeft" ? -1 : 1;
+        const weekday = parseDate(days[index].date).getUTCDay();
+        nextIndex = index + direction;
+        // Keep the same weekday when moving between weeks, even with gaps.
+        while (days[nextIndex] && parseDate(days[nextIndex].date).getUTCDay() !== weekday) {
+          nextIndex += direction;
+        }
+        break;
+      }
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = days.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    selectDay(nextIndex, true);
+  }
+
+  const dayControlClass = "control-target inline-flex items-center justify-center rounded-md border border-neutral-300 text-neutral-700 aria-disabled:opacity-50 dark:border-neutral-700 dark:text-neutral-200";
+
   return (
-    <div role="region" aria-label="Contribution calendar" tabIndex={0} className="min-w-0 overflow-x-auto pb-1">
-      <div
-        className="grid w-full [--weekday-width:0px] sm:[--weekday-width:27px]"
-        style={{
-          gap: CELL_GAP,
-          minWidth: `calc(var(--weekday-width) + ${weekCount * (MIN_CELL_SIZE + CELL_GAP)}px)`,
-          gridTemplateColumns: `var(--weekday-width) repeat(${weekCount}, minmax(0, 1fr))`,
-          gridTemplateRows: "1rem repeat(7, 1fr)",
-        }}
-      >
-        {monthLabels.map(({ key, label, column, alignEnd }) => (
-          <span
-            key={key}
-            aria-hidden="true"
-            style={{ gridColumn: `${column} / span ${labelSpan}`, gridRow: 1 }}
-            className={`whitespace-nowrap text-[10px] leading-4 text-neutral-600 dark:text-neutral-400 ${alignEnd ? "justify-self-end" : ""}`}
+    <>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <p role="status" className="min-w-0 text-base font-medium tabular-nums text-neutral-800 dark:text-neutral-100">
+          {describeDay(days[selectedIndex])}
+        </p>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            aria-label="Previous contribution day"
+            aria-disabled={selectedIndex === 0}
+            onClick={() => selectDay(selectedIndex - 1)}
+            className={dayControlClass}
           >
-            {label}
-          </span>
-        ))}
-        {WEEKDAY_LABELS.map(({ day, label }) => (
-          <span
-            key={day}
-            aria-hidden="true"
-            style={{ gridColumn: 1, gridRow: day + 2 }}
-            className="hidden self-center text-[10px] leading-none text-neutral-600 dark:text-neutral-400 sm:block"
+            <FiChevronLeft aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Next contribution day"
+            aria-disabled={selectedIndex === days.length - 1}
+            onClick={() => selectDay(selectedIndex + 1)}
+            className={dayControlClass}
           >
-            {label}
-          </span>
-        ))}
-        {calendar.weeks.flatMap(({ contributionDays }) => contributionDays.map(({ date, contributionCount }) => {
-          const day = parseDate(date);
-          const label = `${contributionCount} contribution${contributionCount === 1 ? "" : "s"} on ${dateFormatter.format(day)}`;
-          return (
-            <div
-              key={date}
-              role="img"
-              aria-label={label}
-              title={label}
-              style={{ gridColumn: weekOf(day) + 2, gridRow: day.getUTCDay() + 2 }}
-              className={`aspect-square w-full rounded-sm ${levelColorClass(contributionCount)}`}
-            />
-          );
-        }))}
+            <FiChevronRight aria-hidden="true" />
+          </button>
+        </div>
       </div>
-    </div>
+      <p id={instructionsId} className="sr-only">
+        Use Up and Down to move by day, Left and Right to move by week, or Home and End to jump to the first or last date.
+      </p>
+      <div
+        ref={chart}
+        role="region"
+        aria-label="Contribution calendar"
+        aria-describedby={instructionsId}
+        className="min-w-0 overflow-x-auto pb-1"
+      >
+        <div
+          className="grid w-full [--weekday-width:0px] sm:[--weekday-width:27px]"
+          style={{
+            gap: CELL_GAP,
+            minWidth: `calc(var(--weekday-width) + ${weekCount * (MIN_CELL_SIZE + CELL_GAP)}px)`,
+            gridTemplateColumns: `var(--weekday-width) repeat(${weekCount}, minmax(0, 1fr))`,
+            gridTemplateRows: "1rem repeat(7, 1fr)",
+          }}
+        >
+          {monthLabels.map(({ key, label, column, alignEnd }) => (
+            <span
+              key={key}
+              aria-hidden="true"
+              style={{ gridColumn: `${column} / span ${labelSpan}`, gridRow: 1 }}
+              className={`whitespace-nowrap text-[10px] leading-4 text-neutral-600 dark:text-neutral-400 ${alignEnd ? "justify-self-end" : ""}`}
+            >
+              {label}
+            </span>
+          ))}
+          {WEEKDAY_LABELS.map(({ day, label }) => (
+            <span
+              key={day}
+              aria-hidden="true"
+              style={{ gridColumn: 1, gridRow: day + 2 }}
+              className="hidden self-center text-[10px] leading-none text-neutral-600 dark:text-neutral-400 sm:block"
+            >
+              {label}
+            </span>
+          ))}
+          {days.map((entry, index) => {
+            const day = parseDate(entry.date);
+            const label = describeDay(entry);
+            const selected = index === selectedIndex;
+            return (
+              <button
+                key={entry.date}
+                type="button"
+                aria-label={label}
+                aria-pressed={selected}
+                title={label}
+                data-day-index={index}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => selectDay(index)}
+                onKeyDown={(event) => navigateDays(event, index)}
+                style={{ gridColumn: weekOf(day) + 2, gridRow: day.getUTCDay() + 2 }}
+                className={`aspect-square w-full cursor-pointer rounded-sm focus-visible:outline-offset-[-2px] aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-neutral-950 dark:aria-pressed:ring-white ${levelColorClass(entry.contributionCount)}`}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -252,7 +356,7 @@ const GithubStats = ({ username }: { username: string }) => {
   return (
     <div ref={container} className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-neutral-900/50 p-5 shadow-sm dark:shadow-none outline-none transition-colors hover:border-neutral-300 dark:hover:border-neutral-700">
       <div className="flex items-center justify-between gap-3">
-        <div role="status" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+        <div role="status" className="min-w-0 text-xs font-medium text-neutral-600 dark:text-neutral-400">
           {loading ? (
             <p>Loading GitHub activity…</p>
           ) : error ? (
@@ -263,7 +367,7 @@ const GithubStats = ({ username }: { username: string }) => {
                 {calendar.totalContributions.toLocaleString()}{" "}
                 {calendar.totalContributions === 1 ? "contribution" : "contributions"}
               </span>
-              <span className="whitespace-nowrap">
+              <span>
                 {dateFormatter.format(parseDate(calendar.startDate))} – {dateFormatter.format(parseDate(calendar.endDate))}
               </span>
             </p>
@@ -276,16 +380,16 @@ const GithubStats = ({ username }: { username: string }) => {
           onClick={() => fetchStats(true)}
           disabled={loading}
           aria-label="Refresh GitHub stats"
-          className="shrink-0 rounded-md border border-neutral-300 dark:border-neutral-700 p-2 text-neutral-600 dark:text-neutral-300 transition-colors hover:border-neutral-400 dark:hover:border-neutral-500 hover:text-neutral-900 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="control-target flex shrink-0 items-center justify-center rounded-md border border-neutral-300 dark:border-neutral-700 p-2 text-neutral-600 dark:text-neutral-300 transition-colors hover:border-neutral-400 dark:hover:border-neutral-500 hover:text-neutral-900 dark:hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           <FiRefreshCw className={loading ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
         </button>
       </div>
 
-      <div className="mt-3 min-h-[152px] sm:min-h-40">
+      <div className="mt-3 min-h-[204px] sm:min-h-[212px]">
         {loading ? (
           <div
-            className="h-[108px] w-full rounded bg-neutral-200 motion-safe:animate-pulse dark:bg-neutral-800 sm:h-[128px]"
+            className="h-[160px] w-full rounded bg-neutral-200 motion-safe:animate-pulse dark:bg-neutral-800 sm:h-[180px]"
             aria-hidden="true"
           />
         ) : error || !hasDays || !calendar ? null : (

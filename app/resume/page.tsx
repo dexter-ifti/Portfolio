@@ -13,16 +13,16 @@ const resumePdf = "/TahaResume.pdf";
 
 export default function Resume() {
   return (
-    <main id="main-content" tabIndex={-1} className="container mx-auto min-h-screen py-10 px-4">
+    <main id="main-content" tabIndex={-1} className="container mx-auto py-10 px-4">
       <div className="max-w-[640px] mx-auto">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <BackButton fallbackUrl="/" />
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <a
               href={resumePdf}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-gray-200 transition-colors hover:bg-white/10 hover:text-white"
+              className="control-target inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-medium text-gray-200 transition-colors hover:bg-white/10 hover:text-white"
             >
               <FiExternalLink className="h-3.5 w-3.5" />
               Open PDF
@@ -30,7 +30,7 @@ export default function Resume() {
             <a
               href={resumePdf}
               download="Taha_Resume.pdf"
-              className="inline-flex items-center gap-2 rounded-md bg-white px-3.5 py-2 text-xs font-medium text-neutral-950 transition-colors hover:bg-gray-200"
+              className="control-target inline-flex items-center gap-2 rounded-md bg-white px-3.5 py-2 text-xs font-medium text-neutral-950 transition-colors hover:bg-gray-200"
             >
               <FiDownload className="h-3.5 w-3.5" />
               Download PDF

@@ -3,7 +3,18 @@
 @tailwind utilities;
 
 body {
-  @apply bg-[#fafafa] text-neutral-900 dark:bg-[#111010] dark:text-white transition-colors duration-200;
+  @apply flex min-h-[100svh] flex-col bg-[#fafafa] text-neutral-900 dark:bg-[#111010] dark:text-white transition-colors duration-200;
+}
+
+body > main {
+  @apply flex-1;
+  overflow-wrap: anywhere;
+}
+
+@layer components {
+  .control-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
 }
 
 /* Light mode overrides for existing dark-first utility classes */
@@ -97,7 +108,7 @@ html:not(.dark) .text-neutral-950 {
 }
 
 .blog-back {
-  @apply inline-flex items-center gap-2 text-sm font-medium text-neutral-600 underline-offset-4 hover:text-neutral-950 hover:underline dark:text-neutral-400 dark:hover:text-neutral-100;
+  @apply inline-flex min-h-[44px] min-w-[44px] items-center gap-2 text-sm font-medium text-neutral-600 underline-offset-4 hover:text-neutral-950 hover:underline dark:text-neutral-400 dark:hover:text-neutral-100;
 }
 
 .blog-meta {
@@ -113,7 +124,7 @@ html:not(.dark) .text-neutral-950 {
 }
 
 .blog-row-excerpt {
-  @apply mt-2 max-w-[66ch] text-pretty text-[15px] leading-6 text-neutral-600 dark:text-neutral-400;
+  @apply mt-2 max-w-[66ch] text-pretty text-base leading-6 text-neutral-600 dark:text-neutral-400;
 }
 
 .blog-row-arrow {
@@ -166,7 +177,7 @@ html:not(.dark) .text-neutral-950 {
 }
 
 .outline-mobile summary {
-  @apply flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold;
+  @apply flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold;
 }
 
 .outline-mobile summary::-webkit-details-marker {
@@ -179,6 +190,10 @@ html:not(.dark) .text-neutral-950 {
 
 .outline-mobile nav {
   @apply border-t border-neutral-200 py-3 dark:border-white/10;
+}
+
+.outline-mobile .article-outline a {
+  @apply inline-flex min-h-[44px] min-w-[44px] items-center;
 }
 
 .article-prose {
@@ -284,7 +299,7 @@ html:not(.dark) .text-neutral-950 {
 }
 
 .diagram-heading a {
-  @apply inline-flex items-center gap-1.5 text-xs font-medium text-[#dacde8] underline-offset-4 hover:underline;
+  @apply inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 text-xs font-medium text-[#dacde8] underline-offset-4 hover:underline;
 }
 
 .diagram-scroll {
@@ -339,7 +354,7 @@ html:not(.dark) .text-neutral-950 {
 }
 
 .pipeline li span {
-  @apply w-full max-w-[26rem] rounded-md border border-violet-800/20 bg-white/80 px-3 py-2 text-center font-medium dark:border-violet-200/20 dark:bg-[#262030];
+  @apply w-full max-w-[26rem] rounded-md border border-violet-800/20 bg-white/80 px-3 py-2 text-center font-medium [overflow-wrap:anywhere] dark:border-violet-200/20 dark:bg-[#262030];
 }
 
 .pipeline svg {
@@ -355,7 +370,7 @@ html:not(.dark) .text-neutral-950 {
 }
 
 .article-related a {
-  @apply flex items-center justify-between gap-4 border-b border-neutral-200 py-3 text-sm font-medium underline-offset-4 hover:underline dark:border-white/10;
+  @apply flex min-h-[44px] items-center justify-between gap-4 border-b border-neutral-200 py-3 text-sm font-medium underline-offset-4 hover:underline dark:border-white/10;
 }
 
 .article-related svg {

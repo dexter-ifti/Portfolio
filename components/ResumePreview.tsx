@@ -7,10 +7,10 @@ export default function ResumePreview({ src }: { src: string }) {
 
   return (
     <details
-      className="mb-6 rounded-xl border border-white/10 bg-neutral-900/60 p-2 sm:p-4"
+      className="mb-6 hidden rounded-xl border border-white/10 bg-neutral-900/60 p-4 sm:block"
       onToggle={(event) => setIsOpen(event.currentTarget.open)}
     >
-      <summary className="w-fit cursor-pointer rounded px-2 py-1 text-sm font-medium text-gray-300">
+      <summary className="control-target w-fit cursor-pointer rounded px-2 py-3 text-sm font-medium text-gray-300">
         Preview PDF on this page
       </summary>
       <noscript>

@@ -22,7 +22,7 @@ export const metadata = {
 
 export default function BlogPage() {
   return (
-    <main id="main-content" tabIndex={-1} className="blog-index mx-auto min-h-screen max-w-[720px] px-5 pb-16 pt-8 sm:pt-12">
+    <main id="main-content" tabIndex={-1} className="blog-index mx-auto w-full max-w-[720px] px-5 pb-16 pt-8 sm:pt-12">
       <Link href="/" className="blog-back"><FiArrowLeft aria-hidden="true" /> Portfolio</Link>
       <header className="mb-9 mt-8 sm:mt-11">
         <h1 className="blog-display">Engineering Blog</h1>
