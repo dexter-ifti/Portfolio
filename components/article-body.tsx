@@ -23,6 +23,18 @@ const diagrams = {
     height: 927,
     description: "Infer each record’s page and row, then group by canonical biomarker name and page. Keep single records with their sources. Rank groups with multiple records and check for conflicts. Combine the winners and compute the merged quality score.",
   },
+  "extraction-quality-decisions": {
+    title: "From extractor candidates to report quality",
+    width: 488,
+    height: 1096,
+    description: "Run both native extractors and normalize each successful candidate before deciding whether to try OCR. Add a successful OCR candidate if available. If OCR fails and no local candidate remains, extraction fails. Otherwise infer page locations, resolve records, and score the merged report.",
+  },
+  "measurement-disagreement": {
+    title: "How the resolver handles conflicting values",
+    width: 713,
+    height: 987,
+    description: "Rank records for one biomarker and page by field presence, confidence, and extractor priority. Matching values boost the winner’s confidence. Differing values keep the winner and record the disagreement, with an internal review flag when the difference is significant.",
+  },
 };
 
 function Diagram({ name }: { name: keyof typeof diagrams }) {

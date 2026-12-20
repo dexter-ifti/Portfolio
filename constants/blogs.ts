@@ -30,6 +30,15 @@ const blogPosts: BlogEntry[] = [
     publishedAt: "2026-12-20",
   },
   {
+    title: "A PDF Parsed Successfully. How Did I Decide Whether to Trust the Result?",
+    slug: "designing-a-quality-driven-extraction-system",
+    excerpt: "How a medical report pipeline decides when to run OCR, resolves conflicting measurements, and scores the quality of the merged result.",
+    tags: ["Document processing", "OCR"],
+    projectSlugs: ["healthlab-medical-ai-reviewer"],
+    status: "published",
+    publishedAt: "2026-11-26",
+  },
+  {
     title: "How We Put a PHI Boundary in Front of LLMs in a Medical Report Pipeline",
     slug: "phi-boundary-for-llms",
     excerpt: "How typed placeholders let text models extract lab measurements with masked patient identifiers, and where OCR sits in that boundary.",
