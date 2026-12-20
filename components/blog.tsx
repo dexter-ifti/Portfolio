@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AiOutlineRight } from "react-icons/ai";
+import { FiArrowUpRight } from "react-icons/fi";
 import { formatArticleDate, getPublishedBlogPosts } from "@/constants/blogs";
 
 export default function Blog({ limit, headingLevel = 2 }: { limit?: number; headingLevel?: 2 | 3 }) {
@@ -11,21 +11,25 @@ export default function Blog({ limit, headingLevel = 2 }: { limit?: number; head
   }
 
   return (
-    <div className="divide-y divide-white/10 border-y border-white/10">
+    <ul className="blog-list border-t border-white/10">
       {posts.map((post) => (
-        <article key={post.slug} className="group py-4">
-          <Heading className="text-lg font-medium text-gray-300">
-            <Link href={post.href} className="flex items-center justify-between gap-3 hover:underline">
-              {post.title}
-              <AiOutlineRight aria-hidden="true" className="shrink-0" />
+        <li key={post.slug} className="border-b border-white/10">
+          <article>
+            <Link href={post.href} className="blog-row group" aria-labelledby={`listing-${post.slug}`}>
+              <div>
+                <p className="blog-meta">
+                  <time dateTime={post.publishedAt}>{formatArticleDate(post.publishedAt)}</time>
+                  <span aria-hidden="true">·</span>
+                  <span>{post.readTime}</span>
+                </p>
+                <Heading id={`listing-${post.slug}`} className="blog-row-title">{post.title}</Heading>
+                <p className="blog-row-excerpt">{post.excerpt}</p>
+              </div>
+              <FiArrowUpRight className="blog-row-arrow" aria-hidden="true" />
             </Link>
-          </Heading>
-          <p className="mt-2 text-sm leading-6 text-gray-400">{post.excerpt}</p>
-          <p className="mt-3 text-xs text-neutral-600 dark:text-neutral-400">
-            <time dateTime={post.publishedAt}>{formatArticleDate(post.publishedAt)}</time> · {post.readTime}
-          </p>
-        </article>
+          </article>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

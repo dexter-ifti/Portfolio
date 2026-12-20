@@ -11,6 +11,7 @@ import Link from "next/link";
 import WorkExperience from "@/components/workexp";
 import GithubStats from "@/components/githubstats";
 import CalEmbed from "@/components/CalEmbed";
+import Blog from "@/components/blog";
 import SkillsSection from "@/components/SkillsSection";
 
 export const metadata = pageMetadata({ title: profileTitle, description: profileDescription, path: "/" });
@@ -200,6 +201,15 @@ export default function Home() {
               </li>
             ))}
           </ul>
+        </section>
+        <section className="mt-8" aria-labelledby="recent-writing">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="recent-writing" className="text-2xl font-bold tracking-[-0.02em] text-white">
+              Recent Writing
+            </h2>
+            <Link href="/blog" className="blog-back">All articles</Link>
+          </div>
+          <Blog limit={2} headingLevel={3} />
         </section>
         <SkillsSection />
 

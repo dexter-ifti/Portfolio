@@ -87,3 +87,277 @@ html:not(.dark) .text-neutral-950 {
 .hljs-title, .hljs-built_in, .hljs-variable { color: #93c5fd; }
 .hljs-number, .hljs-symbol { color: #fdba74; }
 .hljs-comment { color: #a3a3a3; }
+
+.blog-display {
+  @apply text-balance text-[clamp(2.2rem,5vw,3.25rem)] font-bold leading-[1.06] tracking-[-0.035em];
+}
+
+.blog-dek {
+  @apply mt-4 max-w-[57ch] text-pretty text-lg leading-7 text-neutral-600 dark:text-neutral-300 sm:text-xl sm:leading-8;
+}
+
+.blog-back {
+  @apply inline-flex items-center gap-2 text-sm font-medium text-neutral-600 underline-offset-4 hover:text-neutral-950 hover:underline dark:text-neutral-400 dark:hover:text-neutral-100;
+}
+
+.blog-meta {
+  @apply flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tabular-nums text-neutral-600 dark:text-neutral-400;
+}
+
+.blog-row {
+  @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 py-5 sm:gap-7 sm:py-6;
+}
+
+.blog-row-title {
+  @apply mt-1.5 max-w-[46ch] text-pretty text-xl font-semibold leading-tight tracking-[-0.02em] decoration-1 underline-offset-4 group-hover:underline group-focus-visible:underline sm:text-2xl;
+}
+
+.blog-row-excerpt {
+  @apply mt-2 max-w-[66ch] text-pretty text-[15px] leading-6 text-neutral-600 dark:text-neutral-400;
+}
+
+.blog-row-arrow {
+  @apply mt-8 size-5 text-neutral-500 group-hover:text-neutral-950 dark:text-neutral-400 dark:group-hover:text-neutral-100;
+}
+
+.article-layout {
+  @apply mx-auto grid max-w-[680px] grid-cols-[minmax(0,1fr)] gap-10 lg:max-w-none lg:grid-cols-[minmax(0,680px)_minmax(0,1fr)];
+}
+
+.article-header {
+  @apply mb-7 border-b border-neutral-200 pb-7 dark:border-white/10;
+}
+
+.article-header h1 {
+  @apply mt-7 sm:mt-9;
+}
+
+.article-meta {
+  @apply mt-5;
+}
+
+.article-meta a {
+  @apply font-medium text-neutral-800 underline-offset-4 hover:underline dark:text-neutral-200;
+}
+
+.article-outline {
+  @apply text-sm leading-snug text-neutral-600 dark:text-neutral-400;
+}
+
+.article-outline h2 {
+  @apply mb-3 font-semibold text-neutral-900 dark:text-neutral-100;
+}
+
+.article-outline li + li {
+  @apply mt-2.5;
+}
+
+.article-outline a {
+  @apply inline-block underline-offset-4 hover:text-neutral-950 hover:underline dark:hover:text-neutral-100;
+}
+
+.outline-desktop {
+  @apply sticky top-[5.5rem] mt-[4.5rem] hidden max-h-[calc(100dvh-7rem)] self-start overflow-y-auto border-l border-neutral-200 py-1 pl-5 dark:border-white/10 lg:block;
+  scrollbar-width: thin;
+}
+
+.outline-mobile {
+  @apply mb-7 rounded-md border border-neutral-200 px-4 dark:border-white/10 lg:hidden;
+}
+
+.outline-mobile summary {
+  @apply flex cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold;
+}
+
+.outline-mobile summary::-webkit-details-marker {
+  display: none;
+}
+
+.outline-mobile[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.outline-mobile nav {
+  @apply border-t border-neutral-200 py-3 dark:border-white/10;
+}
+
+.article-prose {
+  @apply break-words text-[1.0625rem] leading-[1.72] text-neutral-700 dark:text-neutral-300 sm:text-lg;
+}
+
+.article-prose > * + * {
+  @apply mt-4;
+}
+
+.article-prose h2,
+.article-prose h3 {
+  @apply text-pretty font-semibold leading-tight tracking-[-0.02em] text-neutral-950 dark:text-neutral-100;
+}
+
+.article-prose h2 {
+  @apply mt-12 border-t border-neutral-200 pt-7 text-2xl dark:border-white/10 sm:text-[1.75rem];
+}
+
+.article-prose h3 {
+  @apply mt-8 text-xl;
+}
+
+.article-prose strong {
+  @apply font-semibold text-neutral-950 dark:text-neutral-100;
+}
+
+.article-prose a:not(.diagram-heading a) {
+  @apply font-medium text-neutral-950 underline underline-offset-4 dark:text-neutral-100;
+}
+
+.article-prose ul,
+.article-prose ol {
+  @apply space-y-1.5 pl-6;
+}
+
+.article-prose ul {
+  @apply list-disc;
+}
+
+.article-prose ol {
+  @apply list-decimal;
+}
+
+.article-prose li > p + p {
+  @apply mt-2;
+}
+
+.article-prose blockquote {
+  @apply border-l border-violet-400 pl-4 text-neutral-800 dark:text-neutral-200 sm:pl-5;
+}
+
+.article-prose :not(pre) > code {
+  @apply rounded bg-violet-50 px-1 py-0.5 font-mono text-[0.83em] text-violet-900 dark:bg-violet-400/10 dark:text-violet-200;
+  overflow-wrap: anywhere;
+}
+
+.article-prose pre {
+  @apply overflow-x-auto rounded-lg border border-[#37323f] bg-[#1b1921] p-4 font-mono text-[0.8125rem] leading-6 text-[#f2edf7] sm:p-5;
+  scrollbar-width: thin;
+  color-scheme: dark;
+}
+
+.article-table {
+  @apply overflow-x-auto rounded-lg border border-neutral-200 dark:border-white/10;
+  scrollbar-width: thin;
+}
+
+.article-table table {
+  @apply w-full border-collapse text-left text-sm leading-6;
+}
+
+.article-table th,
+.article-table td {
+  @apply min-w-[9rem] border-b border-neutral-200 px-3 py-2.5 align-top dark:border-white/10 sm:px-4;
+}
+
+.article-table th {
+  @apply bg-neutral-100 font-semibold text-neutral-900 dark:bg-white/5 dark:text-neutral-100;
+}
+
+.article-table tr:last-child td {
+  @apply border-b-0;
+}
+
+.article-prose .diagram,
+.article-prose .pipeline {
+  @apply my-6 overflow-hidden rounded-xl border text-[0.9375rem] leading-snug;
+}
+
+.diagram {
+  @apply border-[#423a4b] bg-[#1b1921] text-[#f2edf7];
+  color-scheme: dark;
+}
+
+.diagram-heading,
+.pipeline figcaption {
+  @apply flex flex-wrap items-center justify-between gap-2 px-4 py-3 font-semibold sm:px-5;
+}
+
+.diagram-heading {
+  @apply border-b border-[#423a4b];
+}
+
+.diagram-heading a {
+  @apply inline-flex items-center gap-1.5 text-xs font-medium text-[#dacde8] underline-offset-4 hover:underline;
+}
+
+.diagram-scroll {
+  @apply overflow-x-auto py-2;
+  scrollbar-width: thin;
+}
+
+.diagram-scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+.diagram-scroll img {
+  @apply mx-auto block h-auto max-w-full;
+}
+
+.diagram-scroll-hint {
+  @apply hidden border-t border-[#423a4b] px-4 py-2 text-xs text-[#dacde8];
+}
+
+@media (max-width: 575px) {
+  .diagram-scroll img {
+    min-width: 33rem;
+  }
+
+  .diagram-scroll-hint {
+    display: block;
+  }
+}
+
+.article-prose .diagram + p:has(> em:only-child) {
+  @apply -mt-3 text-sm leading-6 text-neutral-600 dark:text-neutral-400;
+}
+
+.pipeline {
+  @apply border-neutral-200 bg-violet-50/50 text-violet-950 dark:border-violet-200/15 dark:bg-[#1c1823] dark:text-violet-100;
+}
+
+.pipeline figcaption {
+  @apply border-b border-violet-900/10 dark:border-violet-100/10;
+}
+
+.article-prose .pipeline ol {
+  @apply m-0 list-none space-y-0 p-4 sm:p-5;
+}
+
+.pipeline li {
+  @apply grid justify-items-center gap-1;
+}
+
+.pipeline li + li {
+  @apply mt-1;
+}
+
+.pipeline li span {
+  @apply w-full max-w-[26rem] rounded-md border border-violet-800/20 bg-white/80 px-3 py-2 text-center font-medium dark:border-violet-200/20 dark:bg-[#262030];
+}
+
+.pipeline svg {
+  @apply size-4 text-violet-700 dark:text-violet-300;
+}
+
+.article-related {
+  @apply mt-12 border-t border-neutral-200 pt-6 dark:border-white/10;
+}
+
+.article-related h2 {
+  @apply mb-3 text-xl font-semibold;
+}
+
+.article-related a {
+  @apply flex items-center justify-between gap-4 border-b border-neutral-200 py-3 text-sm font-medium underline-offset-4 hover:underline dark:border-white/10;
+}
+
+.article-related svg {
+  @apply shrink-0;
+}

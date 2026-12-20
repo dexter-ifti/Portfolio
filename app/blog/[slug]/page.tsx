@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import BackButton from "@/components/shared/back";
+import { FiArrowLeft, FiArrowUpRight, FiChevronDown } from "react-icons/fi";
+import ArticleBody, { getArticleHeadings } from "@/components/article-body";
 import JsonLd from "@/components/JsonLd";
 import { Projects } from "@/constants";
-import { formatArticleDate, getPublishedBlogPosts } from "@/constants/blogs";
+import { formatArticleDate, getPublishedBlogPosts, readArticle } from "@/constants/blogs";
 import { profileName } from "@/constants/profile";
-import hljs from "@/lib/highlight";
 import { absoluteUrl, articlePath, breadcrumbs, pageMetadata, personId, projectPath, websiteId } from "@/lib/seo";
 
 export const dynamicParams = false;
@@ -33,6 +33,13 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
 
 export default function ArticlePage({ params }: { params: { slug: string } }) {
   const post = getArticle(params.slug);
+  const markdown = readArticle(post.slug);
+  const headings = getArticleHeadings(markdown);
+  const outline = (
+    <ul>
+      {headings.map(({ id, title }) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}
+    </ul>
+  );
   const path = articlePath(post.slug);
   const url = absoluteUrl(path);
   const projects = Projects.filter(({ slug }) => post.projectSlugs?.includes(slug));
@@ -41,7 +48,7 @@ export default function ArticlePage({ params }: { params: { slug: string } }) {
     .slice(0, 3);
 
   return (
-    <main id="main-content" tabIndex={-1} className="container mx-auto min-h-screen px-5 pb-16 pt-6">
+    <main id="main-content" tabIndex={-1} className="blog-content mx-auto min-h-screen max-w-[1040px] px-5 pb-20 pt-8 sm:px-8 sm:pt-12">
       <JsonLd graph={[
         {
           "@type": "BlogPosting",
@@ -58,67 +65,47 @@ export default function ArticlePage({ params }: { params: { slug: string } }) {
         },
         breadcrumbs([{ name: "Home", path: "/" }, { name: "Engineering Blog", path: "/blog" }, { name: post.title, path }]),
       ]} />
-      <div className="mx-auto max-w-[640px]">
-        <div className="w-fit"><BackButton href="/blog" label="All articles" /></div>
-        <article className="blog-content mt-8">
-          <header>
-            <h1 className="break-words text-3xl font-bold tracking-tight sm:text-4xl">{post.title}</h1>
-            <p className="mt-4 text-lg text-gray-300">{post.excerpt}</p>
-            <p className="mt-4 text-sm text-gray-400">
-              By <Link href="/" className="underline">{profileName}</Link>
-              {" · "}<time dateTime={post.publishedAt}>{formatArticleDate(post.publishedAt)}</time>
+      <div className="article-layout">
+        <article className="min-w-0">
+          <header className="article-header">
+            <Link href="/blog" className="blog-back"><FiArrowLeft aria-hidden="true" /> All articles</Link>
+            <h1 className="blog-display">{post.title}</h1>
+            <p className="blog-dek">{post.excerpt}</p>
+            <div className="blog-meta article-meta">
+              <Link href="/">{profileName}</Link>
+              <span aria-hidden="true">·</span>
+              <time dateTime={post.publishedAt}>{formatArticleDate(post.publishedAt)}</time>
+              <span aria-hidden="true">·</span>
+              <span>{post.readTime}</span>
               {post.updatedAt && <> · Updated <time dateTime={post.updatedAt}>{formatArticleDate(post.updatedAt)}</time></>}
-            </p>
+            </div>
           </header>
-          {post.sections.length >= 3 && (
-            <nav aria-label="Table of contents" className="mt-8 border-y border-white/10 py-4">
-              <h2 className="font-semibold">On this page</h2>
-              <ul className="mt-2 space-y-1 text-sm text-gray-300">
-                {post.sections.map(({ id, heading }) => (
-                  <li key={id}><a href={`#${id}`} className="underline underline-offset-4">{heading}</a></li>
+          {headings.length > 0 && (
+            <details className="outline-mobile">
+              <summary>On this page <FiChevronDown aria-hidden="true" /></summary>
+              <nav className="article-outline" aria-label="On this page">{outline}</nav>
+            </details>
+          )}
+          <ArticleBody markdown={markdown} headings={headings} />
+          {!!(projects.length || related.length) && (
+            <aside className="article-related" aria-label="Related writing and projects">
+              <h2>Keep reading</h2>
+              <ul>
+                {related.map(({ title, href }) => (
+                  <li key={href}><Link href={href}>{title}<FiArrowUpRight aria-hidden="true" /></Link></li>
+                ))}
+                {projects.map(({ name, slug }) => (
+                  <li key={slug}><Link href={projectPath(slug)}>{name} case study<FiArrowUpRight aria-hidden="true" /></Link></li>
                 ))}
               </ul>
-            </nav>
-          )}
-          {post.sections.map(({ id, heading, blocks }) => (
-            <section key={id} className="mt-8">
-              <h2 id={id} className="text-xl font-semibold">{heading}</h2>
-              <div className="mt-3 space-y-4 text-gray-300 leading-7">
-                {blocks.map((block, index) => {
-                  if (block.kind === "paragraph") return <p key={index}>{block.text}</p>;
-                  if (block.kind === "list") {
-                    return <ul key={index} className="list-disc space-y-1 pl-5">
-                      {block.items.map((item) => <li key={item}>{item}</li>)}
-                    </ul>;
-                  }
-                  return (
-                    <pre key={index} tabIndex={0} className="overflow-x-auto rounded-lg bg-[#111010] p-4 text-sm leading-6 text-neutral-100">
-                      <code className="hljs" dangerouslySetInnerHTML={{
-                        __html: hljs.highlight(block.code, { language: block.language, ignoreIllegals: true }).value,
-                      }} />
-                    </pre>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-          {!!post.references?.length && (
-            <section className="mt-8">
-              <h2 className="text-xl font-semibold">References</h2>
-              <ul className="mt-3 space-y-2">
-                {post.references.map(({ name, url }) => <li key={url}><a href={url} className="underline">{name}</a></li>)}
-              </ul>
-            </section>
+            </aside>
           )}
         </article>
-        {!!(projects.length || related.length) && (
-          <aside className="mt-8 border-t border-white/10 pt-6">
-            <h2 className="text-xl font-semibold">Related projects and articles</h2>
-            <ul className="mt-3 space-y-2">
-              {projects.map(({ name, slug }) => <li key={slug}><Link href={projectPath(slug)} className="underline">{name} case study</Link></li>)}
-              {related.map(({ title, slug }) => <li key={slug}><Link href={articlePath(slug)} className="underline">{title}</Link></li>)}
-            </ul>
-          </aside>
+        {headings.length > 0 && (
+          <nav className="article-outline outline-desktop" aria-label="On this page">
+            <h2>On this page</h2>
+            {outline}
+          </nav>
         )}
       </div>
     </main>

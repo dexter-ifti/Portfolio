@@ -1,17 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { articlePath, type SocialImage } from "@/lib/seo";
-
-export type CodeLanguage = "bash" | "javascript" | "json" | "python" | "sql" | "typescript" | "yaml";
-
-type ArticleBlock =
-  | { kind: "paragraph"; text: string }
-  | { kind: "code"; language: CodeLanguage; code: string }
-  | { kind: "list"; items: string[] };
-
-interface ArticleSection {
-  id: string;
-  heading: string;
-  blocks: ArticleBlock[];
-}
 
 interface BlogPost {
   title: string;
@@ -26,13 +15,29 @@ interface PublishedPost extends BlogPost {
   publishedAt: string;
   updatedAt?: string;
   image?: SocialImage;
-  sections: ArticleSection[];
-  references?: { name: string; url: string }[];
 }
 
 type BlogEntry = (BlogPost & { status: "draft" }) | PublishedPost;
 
 const blogPosts: BlogEntry[] = [
+  {
+    title: "Why One PDF Parser Was Not Enough for Our Medical Report Pipeline",
+    slug: "why-one-pdf-parser-was-not-enough",
+    excerpt: "How PyMuPDF, pdfplumber, and OCR work together to recover measurements from native PDFs and scanned lab reports.",
+    tags: ["Document processing", "OCR"],
+    projectSlugs: ["healthlab-medical-ai-reviewer"],
+    status: "published",
+    publishedAt: "2026-12-20",
+  },
+  {
+    title: "How We Put a PHI Boundary in Front of LLMs in a Medical Report Pipeline",
+    slug: "phi-boundary-for-llms",
+    excerpt: "How typed placeholders let text models extract lab measurements with masked patient identifiers, and where OCR sits in that boundary.",
+    tags: ["Document processing", "Data privacy"],
+    projectSlugs: ["healthlab-medical-ai-reviewer"],
+    status: "published",
+    publishedAt: "2026-10-09",
+  },
   {
     title: "Designing tinyqueue around Redis lists",
     slug: "tinyqueue-redis-lists",
@@ -58,16 +63,18 @@ const blogPosts: BlogEntry[] = [
   },
 ];
 
+export function readArticle(slug: string) {
+  return readFileSync(join(process.cwd(), "content", "blog", `${slug}.md`), "utf8")
+    .replace(/^# .+\r?\n+/, "")
+    .trim();
+}
+
 export function getPublishedBlogPosts() {
   return blogPosts
     .filter((post): post is PublishedPost => post.status === "published")
     .sort((first, second) => second.publishedAt.localeCompare(first.publishedAt))
     .map((post) => {
-      const words = post.sections.flatMap(({ blocks }) => blocks).flatMap((block) => {
-        if (block.kind === "list") return block.items;
-        if (block.kind === "paragraph") return [block.text];
-        return [];
-      }).join(" ").trim().split(/\s+/).length;
+      const words = readArticle(post.slug).replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm, "").match(/\S+/g)?.length ?? 0;
 
       return {
         ...post,

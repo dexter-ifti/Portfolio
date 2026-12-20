@@ -1,9 +1,8 @@
 import Link from "next/link";
+import { FiArrowLeft, FiRss } from "react-icons/fi";
 import { getPublishedBlogPosts } from "@/constants/blogs";
 import { pageMetadata } from "@/lib/seo";
-import { FiEdit3 } from "react-icons/fi";
 import Blog from "@/components/blog";
-import BackButton from "@/components/shared/back";
 
 const hasPosts = getPublishedBlogPosts().length > 0;
 const metadataForBlog = pageMetadata({
@@ -23,31 +22,17 @@ export const metadata = {
 
 export default function BlogPage() {
   return (
-    <main id="main-content" tabIndex={-1} className="container mx-auto min-h-screen px-5 pb-16 pt-6">
-      <div className="mx-auto flex max-w-[640px] flex-col">
-        <div className="w-fit">
-          <BackButton fallbackUrl="/" />
-        </div>
-
-        <section className="mt-8 pb-7">
-          <div className="flex items-start gap-3">
-            <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] text-gray-200">
-              <FiEdit3 aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold leading-tight tracking-[-0.02em] text-white sm:text-4xl">
-                Engineering Blog
-              </h1>
-            </div>
-          </div>
-        </section>
-
-        <Blog />
-        <div className="mt-6 flex flex-wrap gap-5 text-sm text-gray-400">
-          <Link href="/project" className="underline underline-offset-4">Browse project case studies</Link>
-          <a href="/blog/feed.xml" className="underline underline-offset-4">RSS feed</a>
-        </div>
-      </div>
+    <main id="main-content" tabIndex={-1} className="blog-index mx-auto min-h-screen max-w-[720px] px-5 pb-16 pt-8 sm:pt-12">
+      <Link href="/" className="blog-back"><FiArrowLeft aria-hidden="true" /> Portfolio</Link>
+      <header className="mb-9 mt-8 sm:mt-11">
+        <h1 className="blog-display">Engineering Blog</h1>
+        <p className="blog-dek">Notes on backend engineering, document pipelines, and building with AI.</p>
+      </header>
+      <Blog />
+      <footer className="mt-6 flex flex-wrap items-center justify-between gap-4 text-sm">
+        <Link href="/project" className="blog-back">Browse project case studies</Link>
+        <a href="/blog/feed.xml" className="blog-back"><FiRss aria-hidden="true" /> RSS feed</a>
+      </footer>
     </main>
   );
 }
