@@ -1,476 +1,170 @@
 # How We Put a PHI Boundary in Front of LLMs in a Medical Report Pipeline
 
-Medical lab reports are useful inputs for language models—and risky ones. A single report can contain a patient name, date of birth, medical record number, phone number, email address, address, doctor’s name, and other identifiers next to the lab values an AI system actually needs.
+A lab report puts two kinds of information on the same page. The extraction model needs the test names, measurements, units, and reference ranges. It usually has no reason to see the patient’s name, date of birth, or medical record number. A single line can contain both kinds of information.
 
-In this project, the solution was not to ask the model to “ignore personal information.” The solution was to put a deterministic masking step in the extraction pipeline before text reaches the biomarker-extraction and text-normalization providers.
-
-This article follows the implementation in `apps/extraction/app/phi` and `apps/extraction/app/extractors/__init__.py`. It describes what the code actually enforces, including the boundaries it does not yet cover.
+We put a masking step inside the extraction service, before its text-model calls. The service replaces spans it detects as protected health information (PHI) with typed placeholders. This gives the text models less identifying information and keeps enough of the document’s structure for measurement extraction. It is pseudonymization, with a defined scope and failure modes.
 
 ## The problem: useful medical text is mixed with identity
 
-The report-processing flow is:
+The early part of the pipeline works on each extraction candidate. Later stages work from the merged measurements and the chosen source text.
 
 ```flow Report processing
 Upload PDF
-  → extract text
-  → detect and mask PHI
-  → normalize OCR/text artifacts
-  → ask an LLM for structured biomarkers
-  → canonicalize names, units, and statuses
-  → generate insights
-  → optionally embed the masked report for RAG
+  → extract candidate text and pages
+  → detect and mask identifiers in each candidate
+  → optionally clean up masked text
+  → parse measurements and standardize names and units
+  → merge measurements and generate insights
+  → optionally index masked report text and derived content for retrieval
 ```
 
-An LLM helps because reports are inconsistent. A document may say `Hemoglobin`, `Hb`, or `HGB`; values and reference ranges may appear in different layouts; scanned documents may need OCR.
-
-But the LLM does not need the patient’s identity to extract measurements. The design decision was:
-
-> Extract text locally, replace detected identifiers with stable placeholders, and pass only masked text into text-based LLM calls.
-
-That boundary is implemented in the Python extraction service—not in a prompt instruction and not in the frontend.
+Layout and labels do useful work. Deleting every line that contains an identifier can also delete the lab value next to it. Leaving the full report intact and asking the model to ignore identifiers still puts those identifiers in the request. Replacing a detected span before the request preserves the surrounding labels, values, and separators.
 
 ## Where the masking lives
 
-The implementation is split into four Python modules:
+The extraction service applies the same masking step to every successful candidate, whether it came from embedded text, a table-aware reader, or OCR. Putting the control at candidate preparation gives these routes a common handoff to the text models. Putting it at upload would require a separate strategy for document pixels, and putting it after measurement parsing would leave the parsing request outside the control.
 
-```text
-apps/extraction/app/phi/
-├── __init__.py
-├── presidio.py
-├── regex_fallback.py
-└── tokenizer.py
-```
-
-The public pipeline is:
-
-```python
-from .presidio import PHIEntity, detect_with_presidio, PRESIDIO_AVAILABLE
-from .regex_fallback import detect_with_regex
-from .tokenizer import TokenVault, mask_pages, mask_text
-```
-
-Two detectors are used:
-
-1. Presidio, backed by spaCy’s `en_core_web_sm`, for general entities.
-2. Project-specific regular expressions for medical report identifiers that general NER may miss.
-
-The result sets are merged before replacement.
+The masker has three responsibilities. It finds candidate spans, reconciles detections from two sources, and substitutes typed placeholders. It runs over the full text and over page text separately. The full-text result feeds text normalization and measurement parsing. Page-level masking produces a separate page representation.
 
 ## Presidio with medical false-positive controls
 
-Presidio is initialized with an English spaCy engine. Its configured entity types are:
-
-```python
-PHI_ENTITIES = [
-    "PERSON",
-    "PHONE_NUMBER",
-    "EMAIL_ADDRESS",
-    "DATE_TIME",
-    "LOCATION",
-    "US_SSN",
-    "US_DRIVER_LICENSE",
-    "CREDIT_CARD",
-    "IP_ADDRESS",
-    "NRP",
-    "MEDICAL_LICENSE",
-    "US_PASSPORT",
-]
-```
-
-The analyzer uses a score threshold of `0.4`. The spaCy configuration ignores labels such as `CARDINAL`, `PERCENT`, `ORDINAL`, `QUANTITY`, `MONEY`, and `TIME`. This matters for lab reports because reports contain many numbers, quantities, and percentages. Treating all of them as identity data would remove the clinical signal.
+We use Microsoft Presidio with an English language model and recognizers for common identifiers such as names, contact details, locations, and dates. Some spans that look identifying in general prose are useful lab data. The detector therefore applies two domain-specific filters to Presidio’s results.
 
 ### Medical whitelist
 
-A general NER model can misclassify clinical terms. The code therefore keeps a whitelist containing terms such as:
-
-```python
-MEDICAL_WHITELIST = {
-    "hemoglobin", "hba1c", "fasting glucose", "creatinine",
-    "bilirubin", "albumin", "triglycerides", "platelets",
-    "sodium", "potassium", "vitamin d", "tsh", "free t4",
-    "alt", "ast", "wbc", "rbc", "esr", "crp", "egfr",
-    "complete blood count", "lipid panel", "liver function",
-    "renal panel", "thyroid panel", "metabolic panel",
-}
-```
-
-If the detected text, after trimming and lowercasing, is in this set, it is not masked.
+A small allowlist protects known lab terms and panel names. The comparison uses the full detected span after trimming whitespace and folding case. It helps retain terms such as *hemoglobin* and *lipid panel* when they are misidentified. The list covers known terms and depends on the exact span the detector returned.
 
 ### Pure-number filter
 
-Presidio results that parse as a float are skipped:
-
-```python
-def _is_pure_number(text: str) -> bool:
-    cleaned = text.strip()
-    try:
-        float(cleaned)
-        return True
-    except ValueError:
-        return False
-```
-
-This protects ordinary laboratory values from becoming identity tokens merely because they were classified as numeric entities.
+Presidio hits that parse as standalone numbers are dropped. This preserves many measurements, but numbers can also be identifiers. The separate pattern layer can still redact numeric values when a label, such as a medical record number, provides additional context. Both decisions trade broad recall for preserving the measurements the product needs.
 
 ### Graceful degradation
 
-Presidio initialization is wrapped in exception handling. If Presidio or the spaCy model cannot load, the detector sets `PRESIDIO_AVAILABLE = False` and returns no Presidio entities. The regex layer still runs.
-
-That is useful availability behavior, but it is not equivalent to full detector coverage: losing Presidio leaves only the medical-specific patterns.
+If Presidio or its language model cannot load, or if its analyzer throws, that layer returns no detections. The regex layer still runs. That keeps processing available with reduced coverage. It also means an unavailable detector does not automatically stop a later text-model call.
 
 ## Regexes for medical identifiers
 
-General NER is not enough for fields such as `MRN: 123456`, `PID: ABC-1234`, or `DOB: 01/15/1990`. The regex layer defines patterns for:
-
-| Entity type | What the pattern recognizes |
-|---|---|
-| `MRN` | MRN, MR#, and medical-record labels followed by 4–12 digits |
-| `PATIENT_ID` | Patient ID, PID, and Pt. ID followed by an alphanumeric identifier |
-| `DOB` | DOB or Date of Birth followed by a date |
-| `SSN` | Social Security Number-shaped digit groups |
-| `AADHAAR` | Twelve-digit Aadhaar-shaped groups |
-| `PHONE` | Indian and US phone formats |
-| `EMAIL` | Email addresses |
-| `AGE` | Age or Aged followed by a numeric age |
-| `ADDRESS` | Number plus a street-style suffix |
-| `DOCTOR_NAME` | Dr./Doctor followed by a capitalized name |
-| `PATIENT_NAME` | Patient Name/Name followed by a capitalized name |
-
-The patterns use capturing groups so the value is replaced rather than the label. For example:
+The pattern layer covers formats the general-purpose detector may miss, including labeled medical record numbers, patient identifiers and dates of birth, as well as common contact formats. Where a pattern captures just the value, the masker uses that span and keeps the label. A synthetic example shows the shape of the result. The placeholder here is illustrative.
 
 ```text
-MRN: 123456
-→
-MRN: [MRN_<hash>]
+Before: MRN: 123456
+After:  MRN: [MRN_example]
 ```
 
-The label remains available to the downstream parser.
+Context makes a numeric pattern more useful in a report full of numbers. Its coverage still depends on the wording and formatting the pattern recognizes, which can vary across labs and after OCR.
 
 ## Merging the detectors
 
-Both detectors can recognize the same span. The merge rule gives Presidio priority on overlap:
+Both detectors run on the same text. The service keeps Presidio’s detections and adds a regex hit only if it does not overlap a Presidio hit. It then orders the accepted spans by starting position. The merge uses detector precedence rather than comparing scores across detection methods.
 
-```python
-def detect_phi(text: str) -> list[PHIEntity]:
-    presidio_entities = detect_with_presidio(text)
-    regex_entities = detect_with_regex(text)
-
-    merged = list(presidio_entities)
-    for regex_ent in regex_entities:
-        if not any(
-            _spans_overlap(regex_ent.start, regex_ent.end, p.start, p.end)
-            for p in presidio_entities
-        ):
-            merged.append(regex_ent)
-
-    merged.sort(key=lambda e: e.start)
-    return merged
-```
-
-The overlap check is:
-
-```python
-def _spans_overlap(s1: int, e1: int, s2: int, e2: int) -> bool:
-    return s1 < e2 and s2 < e1
-```
-
-So the policy is simple:
-
-```text
-Presidio match exists → keep Presidio
-No Presidio overlap   → add the regex match
-```
+That rule makes the decision predictable. It has a cost: a wider regex hit is discarded in full even if Presidio covered only part of it. The merge also does not resolve every possible overlap among hits from the same detector. The precedence rule should not be read as a guarantee that every accepted span is complete or disjoint.
 
 ## The token vault: stable masking instead of destructive redaction
 
-The implementation does not replace every value with generic `[REDACTED]`. It creates typed tokens:
+The placeholders preserve the detected category and carry a deterministic suffix. For example, synthetic report text can take this shape:
 
 ```text
-Patient: [PERSON_3f7a8c12]
-MRN: [MRN_4c0f9a91]
-DOB: [DOB_1e923b42]
+Patient: [PERSON_example]
+MRN: [MRN_example]
 Hemoglobin: 14.2 g/dL
 ```
 
-Tokens are generated from a SHA-256 digest of the entity type and original text:
+A generic redaction marker would hide the category and make repeated occurrences indistinguishable from unrelated redactions. Typed placeholders retain that structure. The implementation derives the suffix from the exact detected category and text, with no per-vault secret or random input. The in-memory vault keeps a forward and reverse lookup for the entities it encounters. It is not persisted as part of the extraction record.
 
-```python
-def _generate_token(entity_type: str, text: str) -> str:
-    digest = hashlib.sha256(
-        f"{entity_type}:{text}".encode()
-    ).hexdigest()[:8]
-    return f"[{entity_type}_{digest}]"
-```
-
-The `TokenVault` stores both directions in memory:
-
-```python
-class TokenVault:
-    def __init__(self) -> None:
-        self._token_to_original: dict[str, str] = {}
-        self._original_to_token: dict[str, str] = {}
-
-    def tokenize(self, entity_type: str, original_text: str) -> str:
-        key = f"{entity_type}:{original_text}"
-        if key in self._original_to_token:
-            return self._original_to_token[key]
-
-        token = _generate_token(entity_type, original_text)
-        self._token_to_original[token] = original_text
-        self._original_to_token[key] = token
-        return token
-
-    def detokenize(self, token: str) -> str | None:
-        return self._token_to_original.get(token)
-```
-
-This provides:
-
-- deterministic tokens for the same entity type and value within a vault;
-- separate namespaces for different entity types;
-- a reversible lookup while the vault is alive;
-- no need to send the original value in the token.
-
-The current extraction flow does not persist the vault as a database artifact.
+This is **pseudonymization**. The vault can recover values it has seen, repeat tokens can remain linkable, and the surrounding medical data and missed identifiers can still be sensitive. The placeholder is not encryption or evidence of anonymization.
 
 ## Safe span replacement
 
-Masking replaces entities from the end of the string toward the beginning:
+Detected positions refer to the original string. Replacing a span near the beginning can shift every offset after it, so the masker works from right to left. This keeps earlier offsets valid for disjoint spans. The following pseudocode illustrates the substitution step, with detection and overlap handling treated separately.
 
-```python
-for entity in reversed(entities):
-    token = vault.tokenize(entity.entity_type, entity.text)
-    masked = masked[:entity.start] + token + masked[entity.end:]
+```text
+Pseudocode — apply already-selected, disjoint spans
+result = original text
+for each span in descending start order:
+    replace span in result with its typed placeholder
+return result
 ```
-
-Reverse-order replacement prevents an earlier, length-changing replacement from invalidating offsets for entities later in the document.
 
 ## Consistency across pages
 
-Names and identifiers often repeat on every page. A new vault per page would produce different tokens for the same value. `mask_pages()` creates one vault and passes it through all pages:
+The page pass shares one vault across all pages. The full-document pass creates its own vault. **Independent vaults still produce the same token for the same exact detected type and text** because token creation is deterministic and does not depend on vault state. Each vault can reverse only mappings it has recorded. Sharing a vault gives the page pass one lookup table across pages. It is not the source of token equality.
 
-```python
-def mask_pages(pages: list[dict]) -> tuple[list[dict], TokenVault, list[dict]]:
-    vault = TokenVault()
-    masked_pages: list[dict] = []
-    all_entities: list[dict] = []
-
-    for page in pages:
-        page_num = page.get("page", 0)
-        text = page.get("text", "")
-        masked, vault, entities = mask_text(text, vault)
-        masked_pages.append({"page": page_num, "text": masked})
-
-        for entity in entities:
-            entity["page"] = page_num
-            all_entities.append(entity)
-
-    return masked_pages, vault, all_entities
-```
-
-That produces consistent output:
-
-```text
-Page 1: Patient [PERSON_3f7a8c12]
-Page 2: Patient [PERSON_3f7a8c12]
-```
+Detection still runs independently on the combined text and on each page. A name labeled differently, captured with different boundaries, or changed by formatting can produce a different token. If one pass misses it, that representation may still contain the original text.
 
 ## The critical ordering: mask first, then call text LLMs
 
-The enforcement point is `_process_candidate()` in `apps/extraction/app/extractors/__init__.py`:
-
-```python
-def _process_candidate(result: dict, method: str) -> dict:
-    from app.phi import mask_text, mask_pages
-    from app.parsers import extract_biomarkers_llm
-
-    masked_text, _, full_entities = mask_text(result["text"])
-    masked_pages, _vault, _page_entities = mask_pages(result["pages"])
-
-    # Text normalization receives masked_text.
-    masked_text, norm_provider = normalizer.normalize(masked_text, doc_id=method)
-
-    # Biomarker parsing also receives masked_text.
-    parsed = extract_biomarkers_llm(masked_text, hints)
-```
-
-The actual order is:
-
 ```flow Masking and model calls
-raw extracted text
-  → mask_text()
-  → mask_pages()
-  → text normalization LLM
-  → biomarker extraction LLM
-  → canonical normalization and quality scoring
+Raw candidate text and pages
+  → detect and replace identifiers in both representations
+  → optionally normalize the masked full text
+  → parse biomarkers from the resulting full text
+  → resolve measurement names and units and score the candidate
 ```
 
-The provider fallback cannot bypass masking. The biomarker parser tries OpenAI first and Mistral second, but both receive the already-masked string.
-
-The parser uses OpenAI structured outputs with a strict JSON schema containing `name`, `value`, `unit`, `reference_min`, and `reference_max`. It also limits the payload to `MAX_INPUT_CHARS = 18_000`. That limit controls request size; the privacy control is the earlier masking step.
+Optional text cleanup uses OpenAI when configured. If cleanup is unavailable or encounters a handled failure, the parser continues with the masked text from before cleanup. Biomarker parsing has a separate provider policy. It tries OpenAI first and can use Mistral when configured, with the same post-masking input. The parser requests structured measurement fields. A structured response and a size limit constrain the exchange but do not validate the input for residual identifiers. There is no second identifier scan between cleanup and biomarker parsing in this path.
 
 ## Insights and RAG
 
-Clinical insights are generated from normalized biomarker records rather than the original report. The insight prompt receives values, reference ranges, and statuses.
+The insight model receives a formatted summary of normalized measurements, including values, reference ranges, and statuses. It does not receive the report body as its input.
 
-When a `patient_id` is provided, RAG ingestion receives `masked_text`:
-
-```python
-await asyncio.to_thread(
-    ingest_extraction,
-    patient_id=req.patient_id,
-    upload_id=req.upload_id,
-    extraction_id=None,
-    masked_text=masked_full_text,
-    biomarkers=normalized,
-    insights=insight_dicts,
-    report_date=report_date,
-)
-```
-
-The report text is split into 500-character chunks with 100-character overlap and embedded with OpenAI’s `text-embedding-3-small`. Biomarker summaries, individual biomarkers, and clinical insights are also stored as chunks.
-
-The report date is a deliberate exception in the data flow: it is parsed from raw text into a structured date field before masking, while the embedded report content remains masked. The code comment says this is necessary because masking may strip dates needed for the structured field.
+When a patient identifier is available, the retrieval ingestion step can index masked report text alongside biomarker summaries, individual measurements, and generated insights. Report-text chunks come from the post-masking text. The ingestion step separately reads the retained original text to extract the report date as structured metadata. That date extraction takes place after the extraction pipeline returns. The stored date is separate from the embedded report-text content.
 
 ## What is persisted
 
-The API-side `buildRawData()` stores useful audit metadata but omits full text and page bodies:
+The extraction response carries both raw and masked text and pages, plus detected values and their tokens. The upstream application stores normalized measurements and extraction metadata. Its summary omits the dedicated full-text, page-body, and detected-value fields, but it stores metadata that can include original candidate text. That write path should therefore be treated as sensitive too.
 
-```typescript
-return {
-  extractedAt: new Date().toISOString(),
-  method: data.method,
-  confidence: data.confidence,
-  pageCount: data.page_count,
-  phiEntitiesCount: data.phi_entities_count,
-  biomarkersCount: data.normalized_biomarkers.length,
-  parsedBiomarkers: data.parsed_biomarkers,
-  insights: data.insights,
-  metadata: data.metadata,
-};
-```
-
-The RAG path separately stores masked report chunks in `document_chunks`.
-
-But the extraction service response model includes both `text` and `masked_text`, and `PHIEntityRecord` includes the detected original `text` plus its token. Therefore the service response and its consumers remain sensitive. Masking protects the outbound text-LLM path; it does not replace authorization, private storage, encryption, access logging, or response minimization.
+Retrieval storage is a separate boundary. It holds masked report chunks and derived content associated with a patient’s reports. Those records still contain health information.
 
 ## The important limitation: OCR happens before text masking
 
-The implementation has a boundary that needs to be stated precisely.
+When a document goes directly to OCR or escalates from the text route, the extraction service sends the original PDF to Mistral OCR. The text detector can only run on the OCR output after the provider responds. The provider therefore receives an unmasked document on this route. The masking order described here applies to the later text normalization and biomarker parsing requests, and its protection depends on what detection found.
 
-For image-based PDFs, `extract_pdf()` sends the original PDF bytes to Mistral OCR:
+## Where the boundary starts and ends {#another-boundary-the-express-masking-middleware-is-not-active}
 
-```python
-if pdf_type == "image":
-    ocr_result = await extract_with_mistral_ocr(pdf_bytes)
-```
-
-The OCR client base64-encodes the complete PDF and calls the Mistral OCR endpoint. Text masking can only happen after OCR returns extracted text.
-
-Therefore the accurate guarantee is:
-
-> No unmasked extracted text is sent to the biomarker-extraction or text-normalization LLM calls.
-
-It is not accurate to claim that no unmasked patient data reaches any external AI provider, because OCR receives the original PDF when OCR is required. That is the difference between a precise security claim and an overbroad one.
-
-## Another boundary: the Express masking middleware is not active
-
-The repository contains `apps/api/src/middleware/phiMask.ts`, but the active extraction masking implementation is the Python module under `apps/extraction/app/phi`. The Express app does not register a PHI-masking middleware in `app.ts`.
-
-There is also a `packages/phi-masks` package containing pattern files, but the extraction pipeline shown above imports `app.phi`. The live masking path described here is therefore the Python implementation.
-
-This is an important architectural lesson: a security control is real only where the data actually flows through it. In this project, that enforcement point is `_process_candidate()`.
+The upstream application handles report intake and storage. The active masking step lives in the service that prepares text-model inputs. It is specific to that path. The original upload, OCR requests, service responses, and stored diagnostic data each have their own exposure. Changing which fields leave the extraction service or are retained upstream would address a different boundary from masking model input.
 
 ## Operational fallback behavior
 
-The implementation keeps extraction available when optional dependencies fail:
+- If the general-purpose detector is unavailable or its analysis fails, the regex layer remains active.
+- If optional text cleanup is skipped or fails in a handled way, biomarker parsing can proceed with masked text before cleanup.
+- If biomarker parsing has no usable provider or every provider call fails, it returns no measurements. An empty list can therefore mean a parser or provider failure.
+- If retrieval ingestion fails, the extraction response can still succeed.
+- If OCR cannot produce a candidate, the text route can use an existing local candidate. The image route needs an OCR candidate to continue.
 
-- If Presidio cannot load, regex detection still runs.
-- If neither configured LLM provider is available, biomarker extraction returns an empty list.
-- If text-normalization providers fail, the pipeline records failure metadata and continues with already-masked, unnormalized text.
-- If RAG ingestion fails, the extraction endpoint logs the failure and still returns extraction results.
+## A synthetic example across two pages {#how-to-exercise-the-masking-code}
 
-The key requirement for a fallback is that it must preserve the privacy boundary. The text fallbacks do. The OCR path is the explicit pre-mask exception.
+Suppose the detector marks the same invented medical record number on both pages. The example assumes the same detected type and exact text on both pages and uses an illustrative token.
 
-## How to exercise the masking code
+```text
+Page 1 before: MRN: 123456 · Hemoglobin: 14.2 g/dL
+Page 2 before: MRN: 123456 · Platelets: 220 × 10³/µL
 
-The masking functions can be called directly inside the extraction-service environment:
-
-```python
-from app.phi import mask_text, mask_pages
-
-raw = """Patient Name: John Doe
-MRN: 12345678
-DOB: 01/15/1990
-Hemoglobin: 14.2 g/dL
-"""
-
-masked, vault, entities = mask_text(raw)
-
-print(masked)
-print(entities)
-print(vault.size)
+Page 1 after:  MRN: [MRN_example] · Hemoglobin: 14.2 g/dL
+Page 2 after:  MRN: [MRN_example] · Platelets: 220 × 10³/µL
 ```
 
-For page consistency:
-
-```python
-pages = [
-    {"page": 1, "text": "Patient Name: John Doe\nMRN: 12345678"},
-    {"page": 2, "text": "Patient Name: John Doe\nHemoglobin: 14.2 g/dL"},
-]
-
-masked_pages, vault, entities = mask_pages(pages)
-```
-
-The output metadata includes entity type, offsets, matched text, confidence, detector source, token, and page when masking pages.
+The measurements and labels survive substitution. If the second page has a different detection boundary, the equality shown in the example may be lost even if both references are to the same patient.
 
 ## The design in one diagram
 
 ```flow Native PDF masking pipeline
 Native text PDF
-  → PyMuPDF + pdfplumber
-  → quality/discrepancy decision
-  → optional Mistral OCR fallback
-  → extracted text + pages
-  → Presidio + medical regex detectors
-  → overlap merge, Presidio first
-  → deterministic TokenVault tokens
-  → masked text and pages
-  → text normalization / biomarker extraction / RAG chunks
+  → run the two local readers and prepare each successful candidate
+  → detect identifiers, reconcile spans, and substitute typed placeholders
+  → optionally clean up the masked text and parse biomarkers
+  → compare local candidates and try OCR when the routing rule fires
+  → if OCR returns text, prepare it through the same masking and parsing steps
+  → merge measurements and optionally index masked text and derived content
 ```
 
 ## What worked well
 
-The implementation has several strong choices:
-
-1. **The boundary is structural.** Text LLM functions receive `masked_text`; privacy is not delegated to the prompt.
-2. **Detection is layered.** General NER catches broad entities while regexes cover report-specific identifiers.
-3. **False positives are addressed explicitly.** The medical whitelist and numeric filter protect clinical content.
-4. **Overlap handling is deterministic.** Presidio wins on overlapping spans and regex fills gaps.
-5. **Tokens preserve structure.** Typed placeholders are more useful than deleting labeled fields.
-6. **Cross-page consistency is built in.** One vault is shared across `mask_pages()`.
-7. **RAG follows the masked representation.** Report-text embeddings use `masked_text`.
+The main design gain was making the order of operations explicit. The same candidate preparation step sits between every extractor and the text models. The detector filters and typed tokens keep masking focused on spans while preserving the report structure. A deterministic precedence rule also makes it possible to investigate why a detector’s result survived or was dropped.
 
 ## What this implementation does not claim
 
-This is one privacy control in a larger medical-data system, not a complete compliance solution.
-
-Based on the repository code, the accurate claims are:
-
-- It masks detected text before text normalization and biomarker-extraction LLM calls.
-- It uses Presidio plus regex fallback and deterministic in-memory tokens.
-- It sends masked report text into report-text RAG ingestion and embeddings.
-- It still sends original PDF bytes to Mistral OCR when OCR is needed.
-- It returns raw extracted text and detected entity values in the extraction response.
-- It relies on other controls for authentication, authorization, storage protection, service-to-service security, and auditability.
-
-That precision makes the design easier to defend. Security stories are stronger when they say exactly what the code enforces—and exactly where the boundary ends.
+Masking reduces the amount of identifying text in the downstream requests when detection succeeds. It does not establish detection recall, remove all identifying context, or anonymize the report. It does not cover the external OCR input or make raw service responses and stored metadata safe to expose. The implementation described here does not establish a compliance outcome.
 
 ## Closing thought
 
-Do not make the LLM responsible for protecting the data it is being sent.
-
-Give the model the smallest representation that still supports the task. In this project, that meant extracting the report locally, detecting PHI with two complementary strategies, replacing identifiers with deterministic typed tokens, and making masked text the input to the text-based AI stages.
-
-The next hardening steps are also visible in the code: address the pre-mask OCR boundary, minimize sensitive response fields, and add focused tests for repeated entities, overlap handling, medical whitelisting, numeric-value preservation, and provider-call payloads.
+The next changes I would test are reducing raw text and detected values in responses and stored metadata, comparing local or preprocessed OCR with the current external route, and measuring detector misses and false positives on labeled report layouts. I would also evaluate document-scoped placeholders where token equality only needs to survive within one report. These are proposed changes. The current implementation has the boundaries described above.

@@ -1,10 +1,10 @@
 # A PDF Parsed Successfully. How Did I Decide Whether to Trust the Result?
 
-In Report SaaS, a successful PDF parse can still leave me with two different readings for the same row. PyMuPDF might produce one value, pdfplumber another. One might recover a unit or reference range the other missed. Both might return text and still overlook a measurement.
+In the medical report pipeline I built, a successful PDF parse can still leave me with two different readings for the same row. PyMuPDF might produce one value, pdfplumber another. One might recover a unit or reference range the other missed. Both might return text and still overlook a measurement.
 
 I built the extraction pipeline around three decisions. **Does this report need another extraction pass? Which record should survive when sources disagree? How should the final report describe the quality of the result?** Each decision uses different evidence. Conflating them would make the system harder to debug and the word “confidence” harder to explain.
 
-[The previous article](/blog/why-one-pdf-parser-was-not-enough) follows a PDF through the three extractors. This one starts at the point where the pipeline has candidate outputs to compare.
+[The PDF extraction article](/blog/why-one-pdf-parser-was-not-enough) follows a PDF through the three extractors. This one starts at the point where the pipeline has candidate outputs to compare.
 
 ## From extracted text to three separate decisions
 
@@ -30,22 +30,18 @@ flowchart TD
 
 The two-candidate branch compares sets of canonical biomarker names. Canonicalization matters here. If the two candidates label the same test differently but both names resolve to the same canonical name, the spelling difference disappears from the comparison.
 
-Here is the decision logic for two local candidates, excerpted from `extract_pdf()` with the condition wrapped for readability:
+This pseudocode shows the two-candidate decision. It takes sets of normalized names as input, independent of how the extractor represents a page.
 
-```python
-set_py = {b["canonical_name"] for b in pymupdf_candidate["normalized_biomarkers"]}
-set_pl = {b["canonical_name"] for b in pdfplumber_candidate["normalized_biomarkers"]}
-
-if set_py != set_pl:
-    sym_diff = set_py.symmetric_difference(set_pl)
-    union_len = len(set_py.union(set_pl))
-
-    if (
-        (len(set_py) == 0 or len(set_pl) == 0)
-        or len(sym_diff) > 2
-        or (union_len > 0 and (len(sym_diff) / union_len) > 0.2)
-    ):
-        run_ocr = True
+```text
+Pseudocode — compare two local candidates
+if left names equal right names:
+    skip OCR
+otherwise:
+    differing = names found on exactly one side
+    total = names found on either side
+    try OCR if either side is empty
+        or count(differing) > 2
+        or count(differing) / count(total) > 0.20
 ```
 
 The symmetric difference includes names found by either candidate alone. Using the union as the denominator lets a small number of missing names matter more on a small report. The absolute cutoff can still trigger OCR on a larger report.
@@ -59,9 +55,9 @@ The symmetric difference includes names found by either candidate alone. Using t
 | One empty set and one nonempty set | Try OCR. |
 | Both sets empty | No OCR from this branch. The sets are equal. |
 
-The other branches use different signals. With **zero** local candidates, the service tries OCR. With **one** local candidate, it calls `should_fallback()`. OCR runs when that candidate’s score is below `0.90` or when the candidate quality result lists any expected critical markers as missing. An image-classified PDF goes straight to OCR. On the text route, a successful OCR attempt adds a candidate to the merge, while a failed attempt leaves any existing local candidates in place.
+The other branches use different signals. With **zero** local candidates, the service tries OCR. With **one** local candidate, OCR runs when the candidate score is below 0.90 or when any expected critical marker is missing. An image-classified PDF goes straight to OCR. On the text route, a successful OCR attempt adds a candidate to the merge, while a failed attempt leaves any existing local candidates in place.
 
-The consequence is easy to miss. Two thin candidates can agree on the same name set and skip OCR, even when a single candidate with those results would have escalated. Also, both outputs pass through a shared parsing and normalization pipeline. Agreement is evidence, with the possibility of shared errors.
+Comparing raw text would react to harmless formatting and layout differences. Comparing normalized names makes routing about coverage and ignores values, units, page numbers, and repeated occurrences. Two thin candidates can agree and skip OCR even when one candidate with those results would escalate. The shared parser and name resolver also give the local readers a way to make the same mistake.
 
 ## 2. Use candidate quality when there is only one local result
 
@@ -75,26 +71,22 @@ With a single local candidate, the pipeline has no second name set to compare. I
 
 The candidate scorer infers panels from which canonical names it found. For panels with at least two expected entries, finding two is enough to infer the panel. If it detects no panels, the coverage and critical components default to `1.0`. Structural completeness still contributes its own score. In this code, “critical marker” means an important expected member of a panel. The missing-marker list concerns coverage of the report.
 
-There are three more numbers worth keeping straight. PyMuPDF, pdfplumber, and OCR put fixed `confidence` fields of `0.95`, `0.88`, and `0.75` in their extractor envelopes. That field is separate from the candidate score above. Each normalized biomarker also has its own name-resolution confidence. The resolver uses that **record-level** confidence when it ranks competing records.
+The candidate score answers whether it is worth trying another extractor. Name-resolution confidence belongs to a single measurement and describes the match to a canonical marker name. It is useful for ranking records, but a strong name match says little about whether the adjacent number was parsed correctly. The extractor’s fixed confidence field is separate from both.
 
 ## 3. Resolve disagreement at the measurement level
 
 The merge groups records by **canonical name and inferred page**. The page comes from a best-effort substring search over each candidate’s original page text. The merge key excludes units, row index, and bounding box. The same marker on two different pages can survive as two records. Two actual measurements on the same page can fall into one group.
 
-If the group contains one record, the merge keeps it with its source and sets `agreement=True`. In that case the flag means there was no competing record in the group. For a group with multiple records, the resolver applies this sort order:
+If a group contains one record, the merge keeps it with its source and marks it as agreeing. For a singleton that flag means there was no competing reading. For a group with multiple records, the resolver ranks candidates in this order:
 
-```python
-# apps/extraction/app/resolver/__init__.py
-has_unit = 1 if c.get("unit") else 0
-has_ref = 1 if c.get("reference_range") else 0
-conf = c.get("confidence") or 0.0
-priority = get_priority(c.get("extractor", ""))
-return (-has_unit, -has_ref, -conf, priority)
-```
+1. Prefer a record with a unit.
+2. Prefer a record with a reference range.
+3. Prefer higher record-level name-resolution confidence.
+4. Break ties in the order PyMuPDF, pdfplumber, then Mistral OCR.
 
-A record with a unit ranks ahead of one without a unit. Next comes a reference range, then higher name-resolution confidence. Only when those signals tie does the resolver prefer **PyMuPDF → pdfplumber → Mistral OCR**. A pdfplumber record can therefore win even though the response’s primary text and pages still come from PyMuPDF. The orchestrator separately picks primary document text using the same fixed extractor order.
+Choosing one parser for the whole document would throw away rows recovered only by the other parser. Averaging conflicting readings would manufacture a value no extractor reported. Ranking at the measurement level retains one observed value and makes the tie-break explainable. A pdfplumber record can win even if the returned report text comes from PyMuPDF, because the primary document text is chosen separately by fixed extractor order.
 
-If the nonempty value strings match, the chosen record gets a `0.05` confidence boost, capped at `1.0`. If the values differ, the resolver keeps the selected record’s value and sets `agreement=False`. It checks each competing value against the winner. For ordinary positive numbers, a difference greater than 10% of their average also sets `requires_review=True`. There is a small absolute tolerance when the average is zero, and differing nonnumeric values are treated as significant.
+For a group with multiple records, at most one distinct nonempty value string counts as agreement. The winner gets a confidence boost of 0.05, capped at 1.0. When values disagree, the resolver retains the selected reading and compares the alternatives against it. For positive numbers, a difference greater than 10% of the pair’s average sets an internal review flag. The comparison uses a small absolute tolerance for a zero average and treats differing nonnumeric values as significant. It compares the values without checking unit compatibility as part of that comparison.
 
 ```mermaid measurement-disagreement
 flowchart LR
@@ -109,7 +101,7 @@ flowchart LR
 
 *Figure 2. A selected value and a review flag can coexist. Selection provides a result while preserving a signal about that result inside the merge.*
 
-The resolver can also copy missing unit or reference-range data and merge metadata from other candidates. It records the participating sources and the selected extractor. The FastAPI `NormalizedBiomarker` response schema does not declare `requires_review`, so the flag available within `extract_pdf()` does not itself create an operator review workflow.
+The resolver can fill missing units or reference ranges from other candidates and keeps source information internally. The current response omits the internal review flag. A human review workflow would need a response contract that exposes both the signal and enough evidence to investigate it.
 
 ## 4. Score the merged report using four dimensions
 
@@ -119,8 +111,8 @@ The merged quality engine receives the final records, the primary candidate’s 
 | --- | --- | --- |
 | Completeness | 40% | Expected panel markers versus found markers. Panel inference uses raw-text keywords or a sufficient subset of expected canonical names. Critical markers receive more weight. |
 | Extraction confidence | 30% | Mean confidence of the selected biomarker records. A missing or falsy record confidence uses `0.8`. |
-| Agreement | 20% | Original values for each merged record’s name and page. For numeric groups with positive mean, the code uses `1 - (max - min) / mean`, with a lower bound of zero. A group with only one usable value gets full agreement credit. |
-| Consistency | 10% | A small set of lipid relationships, checked when the relevant values are present. For example, the implementation compares total cholesterol with the sum of its component estimates. |
+| Agreement | 20% | Compares the original values for each merged record’s name and page. For a numeric group with a positive mean, the score is `1 - (max - min) / mean`, floored at zero. Zero or one usable value gets full credit. If the values cannot all be parsed as numbers, matching strings get full credit and differing strings get half. |
+| Consistency | 10% | Two lipid relationships are checked when the relevant numeric measurements are available. One compares total cholesterol with the sum of its components, using estimated VLDL where applicable. These are fixed arithmetic checks, not a general validation of medical plausibility. |
 
 The endpoint exposes the overall score as its extraction confidence alongside the quality breakdown. It is a weighted heuristic. A score of `0.90` says how the records performed under these rules. It does not represent an observed 90% probability of correctness.
 
@@ -128,37 +120,16 @@ One edge case makes the distinction concrete. When there are no merged biomarker
 
 ## Reproduce one conflict without a PDF or provider account
 
-Run this from `apps/extraction` using the service’s Python environment. Both synthetic records have the same unit, range, and confidence, so the extractor priority is the deciding factor.
+Consider two synthetic readings with the same name, page, unit, reference range, and name-resolution confidence. The only differences are the values and the extractors that found them.
 
-```python
-from app.merge import merge_biomarkers
-from app.quality import score_merged_extraction
+| Extractor | Hemoglobin, page 1 | Unit | Reference range | Name-resolution confidence |
+| --- | --- | --- | --- | --- |
+| PyMuPDF | 14.2 | g/dL | 12.0–16.0 | 0.95 |
+| pdfplumber | 18.2 | g/dL | 12.0–16.0 | 0.95 |
 
-base = {
-    "canonical_name": "hemoglobin",
-    "page": 1,
-    "unit": "g/dL",
-    "reference_range": "12.0-16.0",
-    "confidence": 0.95,
-}
-native = {**base, "value": "14.2", "extractor": "pymupdf"}
-table = {**base, "value": "18.2", "extractor": "pdfplumber"}
+The extractor tie-break retains 14.2. The difference is 4.0 and the mean is 16.2. Dividing gives about 24.7%, above the 10% threshold for the internal review flag. The group’s agreement score is about 0.7531 because the report scorer subtracts that fraction from 1. These two calculations use the same inputs to answer different questions. One decides whether to flag the disagreement. The other measures its contribution to the report score.
 
-record, = merge_biomarkers([[native], [table]])
-quality = score_merged_extraction([record], "Complete Blood Count", [[native, table]])
-
-print(record["value"], record["selected_from"], record["requires_review"])
-print(quality.agreement_score, quality.completeness_score, quality.overall_score)
-```
-
-```text
-14.2 pymupdf True
-0.7531 0.1786 0.6071
-```
-
-The difference is `4.0 / 16.2`, about 24.7%, so it triggers the internal review flag. The report-level agreement component is about `0.7531`. The CBC label also lets the scorer infer expected markers, which is why completeness is low even though a record was selected with `0.95` confidence.
-
-I verified the example against the repository implementation. All 25 tests in `tests/test_quality.py` and `tests/test_merge_pipeline.py` passed locally. They exercise individual quality and merge rules, including classification, single-candidate fallback, value conflicts, and multi-page grouping. The verification did not call live OCR.
+If the report text identifies a complete blood count (CBC), the scorer expects other markers too. With just this measurement, the completeness component is 0.1786 and the overall score is 0.6071. Selection of a winner with high name-match confidence still leaves both a coverage gap and evidence of disagreement.
 
 ## What I’d measure before changing the rules
 
@@ -166,20 +137,10 @@ I would start with labeled report rows and break down results by document layout
 
 I would also add regression cases for equal name sets with conflicting values, two empty candidates, and distinct same-page readings that share a name. Each example tests a different assumption baked into the current pipeline. A separate response-contract test could establish whether a future review interface receives the evidence it needs.
 
-## Interview rehearsal
+## What each signal can tell you {#interview-rehearsal}
 
-**Why compare canonical names instead of raw text?** The two extractors represent layout differently. Comparing normalized names tells me whether one path found a measurement the other missed. It also gives me a clear place to explain what the routing check overlooks, including values and repeated occurrences.
+The routing rule detects gaps in marker names. The resolver picks one value per inferred name and page. The report scorer measures completeness and disagreement after the merge. One score could be simpler to display, but using it to do all three jobs would hide the distinction between missing a marker, disagreeing on its value, and lacking a second source for comparison.
 
-**Does the higher-priority extractor always win?** Priority breaks ties after unit presence, reference range presence, and per-record confidence. For report text, the orchestrator independently uses the first available extractor in its fixed order.
+## What a downstream reviewer would need {#source-map}
 
-**What happens if both extractors identify the same biomarker but disagree on the number?** If the full name sets agree, that discrepancy does not trigger OCR. The resolver selects a record, marks the values as differing, and can set an internal review flag. The final scorer still sees both readings.
-
-**How would you know the quality score reflects correctness?** I would compare score ranges against labeled reports and inspect marker recall, value accuracy, and unit accuracy within each range. I’d also explicitly check for empty output and coverage failures. Two extractors agreeing is useful evidence, especially when the original readings are preserved, but a labeled source is how I would measure correctness.
-
-## Source map
-
-- `apps/extraction/app/extractors/__init__.py` contains candidate preparation, OCR routing, inferred page and row, merge orchestration, and primary text selection.
-- `apps/extraction/app/parsers/quality.py` computes candidate quality and the single-candidate fallback decision.
-- `apps/extraction/app/merge/__init__.py` groups records. `apps/extraction/app/resolver/__init__.py` ranks candidates and handles disagreements.
-- `apps/extraction/app/quality/__init__.py` computes the report-level score. `apps/extraction/app/panel_detection/__init__.py` and `apps/extraction/app/validators/__init__.py` supply panel and consistency rules.
-- `apps/extraction/app/routers/extract.py` and `apps/extraction/app/models/schemas.py` show which fields are returned across the API boundary.
+To use the result in a downstream workflow, I would show marker coverage, conflicting readings, and evidence for the selected value separately. I would require an explicit empty-output check before using a report score as any kind of acceptance gate. The current implementation returns the report quality breakdown. Exposing per-record conflicts and defining review behavior would be separate product and engineering work.

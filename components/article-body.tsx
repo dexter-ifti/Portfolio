@@ -87,12 +87,14 @@ export function getArticleHeadings(markdown: string) {
     if (/^```/.test(line)) inFence = !inFence;
     if (inFence || !line.startsWith("## ")) continue;
 
-    const title = line.slice(3).trim();
-    const stem = title.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s+/g, "-");
+    const heading = line.slice(3).trim();
+    const explicitId = /\s+\{#([a-z0-9-]+)\}$/.exec(heading);
+    const title = explicitId ? heading.slice(0, explicitId.index) : heading;
+    const stem = explicitId?.[1] ?? title.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s+/g, "-");
     let id = stem;
     for (let suffix = 2; ids.has(id); suffix++) id = `${stem}-${suffix}`;
     ids.add(id);
-    headings.push({ id, title, line: index + 1 });
+    headings.push({ id, title, line: index + 1, explicitId: Boolean(explicitId) });
   }
 
   return headings;
@@ -105,7 +107,7 @@ export default function ArticleBody({
   markdown: string;
   headings: ReturnType<typeof getArticleHeadings>;
 }) {
-  const headingIds = new Map(headings.map(({ id, line }) => [line, id]));
+  const headingsByLine = new Map(headings.map((heading) => [heading.line, heading]));
 
   return (
     <div className="article-prose">
@@ -114,7 +116,8 @@ export default function ArticleBody({
         components={{
           h2({ node, children }) {
             const line = node?.position?.start.line;
-            return <h2 id={line ? headingIds.get(line) : undefined}>{children}</h2>;
+            const heading = line ? headingsByLine.get(line) : undefined;
+            return <h2 id={heading?.id}>{heading?.explicitId ? heading.title : children}</h2>;
           },
           pre({ node, children }) {
             const block = node?.children[0];
